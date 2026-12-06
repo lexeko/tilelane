@@ -1,8 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+scan_timeout="${TILELANE_HIDE_SCAN_TIMEOUT:-5s}"
+max_files="${TILELANE_HIDE_SCAN_MAX_FILES:-4096}"
+max_bytes="${TILELANE_HIDE_SCAN_MAX_BYTES:-262144}"
+max_entry_lines=256
+
+if [[ "${1:-}" != "--bounded" ]]; then
+  if command -v timeout >/dev/null 2>&1; then
+    timeout -k 1s "$scan_timeout" bash "$0" --bounded "$@" || status=$?
+    status="${status:-0}"
+    if ((status == 124 || status == 137)); then
+      exit 0
+    fi
+    exit "$status"
+  fi
+else
+  shift
+fi
+
 desktop_names="${1:-}"
 declare -A seen_ids
+files_scanned=0
+bytes_emitted=0
 
 desktop_matches() {
   local list="$1"
@@ -40,8 +60,11 @@ is_hidden() {
   local line
   local key
   local value
+  local count=0
 
   while IFS= read -r line || [[ -n "$line" ]]; do
+    count=$((count + 1))
+    ((count <= max_entry_lines)) || break
     line="${line%$'\r'}"
     if [[ "$line" == \[*\] ]]; then
       [[ "$line" == '[Desktop Entry]' ]] && in_entry=true || in_entry=false
@@ -77,14 +100,25 @@ scan_directory() {
   local directory="$1"
   local file
   local id
+  local line_bytes
 
-  [[ -d "$directory" ]] || return 0
+  [[ "$directory" == /* && -d "$directory" ]] || return 0
+  # -H follows only the root directory itself if symlinked, never descending
+  # into symlinked subdirectories. -xtype f keeps valid file symlinks (e.g.
+  # Nix store links) while skipping dangling links and directories.
   while IFS= read -r -d '' file; do
+    files_scanned=$((files_scanned + 1))
+    ((files_scanned <= max_files)) || return 0
     id="$(desktop_id "$directory" "$file")"
     [[ -n "$id" && -z "${seen_ids[$id]+present}" ]] || continue
     seen_ids[$id]=1
-    is_hidden "$file" && printf '%s\n' "$id"
-  done < <(find -L "$directory" -type f -name '*.desktop' -print0 2>/dev/null | sort -z)
+    if is_hidden "$file"; then
+      line_bytes=$((${#id} + 1))
+      ((bytes_emitted + line_bytes <= max_bytes)) || return 0
+      printf '%s\n' "$id"
+      bytes_emitted=$((bytes_emitted + line_bytes))
+    fi
+  done < <(find -H "$directory" -maxdepth 4 -xtype f -name '*.desktop' -print0 2>/dev/null | sort -z)
   return 0
 }
 

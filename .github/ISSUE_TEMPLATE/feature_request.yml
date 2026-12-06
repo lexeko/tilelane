@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement or new option for Tilelane.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Tilelane to do?
+      description: Describe the problem you want solved or the behavior you want.
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Extra context (optional)
+      description: Add examples, screenshots, or Omarchy settings that help explain the idea.
+    validations:
+      required: false

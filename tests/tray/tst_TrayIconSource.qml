@@ -197,6 +197,47 @@ TestCase {
                 expected: roam
             },
             {
+                tag: "Chrome pixmap uses google-chrome icon",
+                input: "image://qsimage/1/2",
+                itemId: "chrome_status_icon_1",
+                itemLabel: "Google Chrome",
+                expected: "image://icon/google-chrome?fallback=application-x-executable"
+            },
+            {
+                tag: "Chromium pixmap uses chromium icon",
+                input: "image://qsimage/1/2",
+                itemId: "chrome_status_icon_1",
+                itemLabel: "Chromium",
+                expected: "image://icon/chromium?fallback=application-x-executable"
+            },
+            {
+                tag: "Brave pixmap uses brave-browser icon",
+                input: "image://qsimage/1/2",
+                itemId: "chrome_status_icon_1",
+                itemLabel: "Brave",
+                expected: "image://icon/brave-browser?fallback=application-x-executable"
+            },
+            {
+                tag: "Chrome identity cannot forward a path",
+                input: "image://icon/../benign.svg",
+                itemId: "chrome_status_icon_1",
+                itemLabel: "Google Chrome",
+                expected: "image://icon/google-chrome?fallback=application-x-executable"
+            },
+            {
+                tag: "Superwhisper path uses superwhisper icon",
+                input: "/run/user/1000/superwhisper-tray-1353-0/IconReady-ready-dark-1.svg",
+                itemId: "superwhisper",
+                itemLabel: "Superwhisper",
+                expected: "image://icon/superwhisper?fallback=application-x-executable"
+            },
+            {
+                tag: "similar Superwhisper identity remains generic",
+                input: "/run/user/1000/superwhisper-tray-1353-0/IconReady-ready-dark-1.svg",
+                itemId: "superwhisper-extra",
+                expected: generic
+            },
+            {
                 tag: "similar identity remains generic",
                 input: "image://qsimage/1/2",
                 itemId: "Roam_status_icon_1_extra",
@@ -252,6 +293,7 @@ TestCase {
         const image = findChild(icon, "trayImage");
         image.cache = false;
         icon.trayItemId = data.itemId || "";
+        icon.trayItemLabel = data.itemLabel || "";
         icon.source = "image://icon/reset";
         tryCompare(image, "status", Image.Ready);
         const previousCount = iconRequests.count;

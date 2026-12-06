@@ -11,9 +11,23 @@ Ui.KeyboardPanel {
     signal superStartToggled
     signal semiTransparentToggled
 
+    property string version: ""
     property bool superStartEnabled: false
     property bool semiTransparent: true
     property int currentIndex: 0
+    property var openExternalUrl: function (url) {
+        return Qt.openUrlExternally(url);
+    }
+    readonly property int selectableCount: menuItems.length + 1
+    readonly property string versionLabel: {
+        const clean = String(version || "").trim();
+        return clean ? "Tilelane " + clean : "Tilelane";
+    }
+    readonly property string reportIssueUrl: {
+        const base = "https://github.com/lexeko/tilelane/issues/new?template=bug_report.yml";
+        const clean = String(version || "").trim();
+        return clean ? base + "&tilelane_version=" + encodeURIComponent(clean) : base;
+    }
     readonly property var menuItems: [
         {
             "action": "super-start",
@@ -40,9 +54,9 @@ Ui.KeyboardPanel {
     focusTarget: menuFocus
 
     function step(offset) {
-        if (!menuItems.length)
+        if (!selectableCount)
             return;
-        currentIndex = (currentIndex + offset + menuItems.length) % menuItems.length;
+        currentIndex = (currentIndex + offset + selectableCount) % selectableCount;
     }
 
     function toggleItem(item) {
@@ -52,6 +66,19 @@ Ui.KeyboardPanel {
             superStartToggled();
         else if (item.action === "semi-transparent")
             semiTransparentToggled();
+    }
+
+    function reportIssue() {
+        const opened = typeof openExternalUrl === "function" ? openExternalUrl(reportIssueUrl) : false;
+        close();
+        return opened;
+    }
+
+    function activateCurrent() {
+        if (currentIndex === menuItems.length)
+            reportIssue();
+        else if (currentIndex >= 0 && currentIndex < menuItems.length)
+            toggleItem(menuItems[currentIndex]);
     }
 
     Component.onDestruction: {
@@ -86,7 +113,7 @@ Ui.KeyboardPanel {
                 root.step(-1);
                 event.accepted = true;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                root.toggleItem(root.menuItems[root.currentIndex]);
+                root.activateCurrent();
                 event.accepted = true;
             }
         }
@@ -163,6 +190,82 @@ Ui.KeyboardPanel {
                         cursorShape: Qt.PointingHandCursor
                         onEntered: root.currentIndex = menuRow.index
                         onClicked: root.toggleItem(menuRow.modelData)
+                    }
+                }
+            }
+
+            Item {
+                width: menuColumn.width
+                height: Commons.Style.space(9)
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: Commons.Style.space(6)
+                    anchors.rightMargin: Commons.Style.space(6)
+                    height: Commons.Style.spacing.hairline
+                    color: Commons.Util.alpha(Commons.Color.menu.text, 0.2)
+                }
+            }
+
+            Item {
+                id: footerRow
+
+                width: menuColumn.width
+                height: Commons.Style.space(30)
+
+                Text {
+                    id: versionText
+
+                    anchors.left: parent.left
+                    anchors.leftMargin: Commons.Style.space(10)
+                    anchors.right: reportButton.left
+                    anchors.rightMargin: Commons.Style.space(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.versionLabel
+                    textFormat: Text.PlainText
+                    color: Commons.Util.alpha(Commons.Color.menu.text, 0.6)
+                    font.family: Commons.Style.font.menuFamily
+                    font.pixelSize: Commons.Style.font.bodySmall
+                    elide: Text.ElideRight
+                }
+
+                Rectangle {
+                    id: reportButton
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: Commons.Style.space(4)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: reportText.implicitWidth + Commons.Style.space(12)
+                    height: Commons.Style.space(26)
+                    radius: Commons.Style.space(4)
+                    color: reportPointer.containsMouse || root.currentIndex === root.menuItems.length ? Commons.Color.menu.selectedBackground : "transparent"
+
+                    Accessible.role: Accessible.Link
+                    Accessible.name: "Report issue"
+                    Accessible.onPressAction: root.reportIssue()
+
+                    Text {
+                        id: reportText
+
+                        anchors.centerIn: parent
+                        text: "Report issue"
+                        textFormat: Text.PlainText
+                        color: Commons.Color.accent
+                        font.family: Commons.Style.font.menuFamily
+                        font.pixelSize: Commons.Style.font.bodySmall
+                        font.underline: reportPointer.containsMouse || root.currentIndex === root.menuItems.length
+                    }
+
+                    MouseArea {
+                        id: reportPointer
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: root.currentIndex = root.menuItems.length
+                        onClicked: root.reportIssue()
                     }
                 }
             }

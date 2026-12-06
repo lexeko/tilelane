@@ -79,6 +79,50 @@ function parseBookmarks(text, userDirsText, home) {
     return result;
 }
 
+function primaryPlaces(home, fileManager) {
+    if (fileManager === "folio") {
+        return [
+            {
+                "name": "Home",
+                "uri": home,
+                "iconName": "user-home-symbolic"
+            },
+            {
+                "name": "Trash",
+                "uri": "trash:///",
+                "iconName": "user-trash-symbolic"
+            }
+        ];
+    }
+    return [
+        {
+            "name": "Home",
+            "uri": home,
+            "iconName": "user-home-symbolic"
+        },
+        {
+            "name": "Recent",
+            "uri": "recent:///",
+            "iconName": "document-open-recent-symbolic"
+        },
+        {
+            "name": "Starred",
+            "uri": "starred:///",
+            "iconName": "starred-symbolic"
+        },
+        {
+            "name": "Network",
+            "uri": "network:///",
+            "iconName": "network-workgroup-symbolic"
+        },
+        {
+            "name": "Trash",
+            "uri": "trash:///",
+            "iconName": "user-trash-symbolic"
+        }
+    ];
+}
+
 function combined(primary, pinned) {
     const result = (primary || []).slice(0);
     if (pinned && pinned.length) {

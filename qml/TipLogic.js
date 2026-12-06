@@ -11,11 +11,13 @@ function select(tips, dismissed) {
 }
 
 function dockOverlap(state) {
-    return !!state && state.dockEnabled === true && state.dockPosition === "bottom" && state.dockAutohide === false && state.barPosition === "bottom" && state.workspaceMode === "floating" && state.fullscreenMode === 0 && state.screenName !== "";
+    const workspaceMatches = !!state && (state.dockOnAllWorkspaces === true || state.workspaceMode === "floating");
+    return !!state && state.dockEnabled === true && state.dockPosition === "bottom" && state.dockAutohide === false && state.barPosition === "bottom" && workspaceMatches && state.fullscreenMode === 0 && state.screenName !== "";
 }
 
-function dockActionCommands(position) {
+function dockActionCommands(position, useVisibility) {
     if (["left", "top", "right"].indexOf(position) === -1)
         return [];
-    return [["omarchy", "dock", "position", position], ["omarchy", "dock", "autohide", "on"]];
+    const hideCommand = useVisibility === true ? ["omarchy", "dock", "visibility", "hidden"] : ["omarchy", "dock", "autohide", "on"];
+    return [["omarchy", "dock", "position", position], hideCommand];
 }

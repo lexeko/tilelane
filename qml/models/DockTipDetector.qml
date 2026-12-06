@@ -17,7 +17,9 @@ QtObject {
     readonly property string configBase: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
     readonly property var dockConfig: shellConfig && shellConfig.dock && typeof shellConfig.dock === "object" ? shellConfig.dock : ({})
     readonly property string dockPosition: ["top", "bottom", "left", "right"].indexOf(dockConfig.position) >= 0 ? dockConfig.position : "bottom"
-    readonly property bool dockAutohide: dockConfig.autohide === true
+    readonly property string dockVisibility: String(dockConfig.visibility || "").trim().toLowerCase()
+    readonly property bool dockAutohide: dockVisibility === "hidden" || dockVisibility === "off" || (dockVisibility === "" && dockConfig.autohide === true)
+    readonly property bool dockOnAllWorkspaces: !!(capabilities && capabilities.dockVisibility)
     readonly property var focusedMonitor: Hyprland.focusedMonitor
     readonly property string screenName: focusedMonitor ? String(focusedMonitor.name || "") : ""
     readonly property int workspaceId: focusedMonitor && focusedMonitor.activeWorkspace ? Number(focusedMonitor.activeWorkspace.id || 0) : 0
@@ -36,6 +38,7 @@ QtObject {
         dockEnabled: dockEnabled,
         dockPosition: dockPosition,
         dockAutohide: dockAutohide,
+        dockOnAllWorkspaces: dockOnAllWorkspaces,
         barPosition: barPosition,
         workspaceMode: workspaceMode,
         fullscreenMode: fullscreenMode,
@@ -69,7 +72,7 @@ QtObject {
     }
 
     property WorkspaceModeMonitor modeMonitor: WorkspaceModeMonitor {
-        available: root.capabilities !== null && root.capabilities.workspaceLayout
+        available: root.capabilities !== null && root.capabilities.workspaceLayout && !root.dockOnAllWorkspaces
         workspaceIds: root.dockEnabled && root.dockPosition === "bottom" && !root.dockAutohide && root.barPosition === "bottom" && root.fullscreenMode === 0 && root.workspaceId > 0 ? [root.workspaceId] : []
     }
 

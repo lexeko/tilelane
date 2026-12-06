@@ -37,4 +37,19 @@ TestCase {
         const places = PlacesLogic.parseBookmarks("not-a-uri\n# comment\n\n", "", "/home/example");
         compare(places.length, 0);
     }
+
+    function test_primaryPlacesAdaptToActiveFileManager() {
+        const nautilus = PlacesLogic.primaryPlaces("/home/example", "nautilus");
+        compare(nautilus.map(item => item.name), ["Home", "Recent", "Starred", "Network", "Trash"]);
+        compare(nautilus[0].uri, "/home/example");
+        compare(nautilus[4].uri, "trash:///");
+
+        const fallback = PlacesLogic.primaryPlaces("/home/example", "");
+        compare(fallback.map(item => item.name), ["Home", "Recent", "Starred", "Network", "Trash"]);
+
+        const folio = PlacesLogic.primaryPlaces("/home/example", "folio");
+        compare(folio.map(item => item.name), ["Home", "Trash"]);
+        compare(folio[0].uri, "/home/example");
+        compare(folio[1].uri, "trash:///");
+    }
 }

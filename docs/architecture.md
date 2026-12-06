@@ -205,13 +205,16 @@ Start snapshots its pin order for that opening.
 Start refreshes its icon index when opened. It uses Omarchy's shared app
 library when the host provides it. Hosts that restrict this API to menu plugins
 leave it absent for Tilelane's bar. In that case, `scripts/application-icons`
-indexes app/device icons and pixmaps in user and XDG data directories. The
-catalog uses those file paths when Qt's cached theme lookup misses an icon.
+indexes app/device icons and pixmaps under user and XDG data directories with
+bounded traversal time, no symlinked-directory descent, in-helper deduplication,
+and capped output before stdout reaches Quickshell. User-directory icons
+prefer the indexed file path and watch `$XDG_STATE_HOME/omarchy/current/icons.revision`
+so theme and icon-set changes reload live. System icons keep Qt's theme lookup,
+falling back to the index when Qt's cache misses a newly installed icon.
 After desktop entries change, the catalog also requests three refreshes, one
 second apart. This covers icons installed after the desktop entry and scans
 that were already running. The retries stop after the third request. Start,
-task buttons, and pins share the refreshed icon sources. Existing themed icons
-keep their theme lookup.
+task buttons, and pins share the refreshed icon sources.
 
 Normal launch uses `uwsm-app -- gtk-launch` with a resolved desktop-file ID.
 Floating launch uses the same command through Hyprland's per-launch float
@@ -462,7 +465,8 @@ preferences block initialization and report an error rather than being discarded
 Invalid inline fields use safe defaults without rewriting the stored data.
 Valid fields remain usable. An unsupported settings version blocks writes.
 
-Start always includes Home, Recent, Starred, Network, and Trash. It adds
+Start includes Home and Trash when Folio is the active file manager (Omarchy
+4.6+), or Home, Recent, Starred, Network, and Trash with Nautilus. It adds
 bookmarks from `$XDG_CONFIG_HOME/gtk-3.0/bookmarks`, the file used by Files.
 Bookmark labels and order follow that file. Duplicate URIs appear once.
 Tilelane only reads bookmarks; users manage them in Files.
@@ -482,20 +486,20 @@ The shortcut catalog watches `~/.config/hypr/bindings.lua`.
 
 | Owner                        | Trigger and work                                                                                                                                                |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OmarchyCapabilities.qml`    | One startup shell command checks availability of the optional workspace-layout and native-minimize helpers with `command -v`.                                   |
+| `OmarchyCapabilities.qml`    | One startup shell command checks workspace-layout, native-minimize, dock-visibility, and active file manager availability.                                      |
 | `WorkspaceModeMonitor.qml`   | Supported hosts query candidate workspaces on changes and retry every 15 seconds while candidates exist. Inactive monitors have no watchers or retry timer.     |
 | `DockTipDetector.qml`        | Startup and relevant config changes run `omarchy plugin list` to check whether the native dock is enabled. Mode queries require a possible bottom-dock overlap. |
-| `TipController.qml`          | A chosen dock action runs `omarchy dock position` and then `omarchy dock autohide on`.                                                                          |
+| `TipController.qml`          | A chosen dock action runs `omarchy dock position` and then `omarchy dock visibility hidden` (4.6+) or `omarchy dock autohide on` (4.5).                         |
 | `TrayIcon.qml`               | Roam pixmap changes can run `scripts/roam-tray-badge`; it reads a size-limited D-Bus pixmap with a timeout.                                                     |
 | `WindowActions.qml`          | A window action or unload can run validated `hyprctl eval`; supported floating-workspace minimization moves to the native dock with cursor warps suppressed.    |
 | `SuperStartController.qml`   | Startup, setting toggles, Hyprland config reloads while enabled, and unload run `hyprctl eval` to enable or disable Tilelane's runtime Super release handles.   |
 | `WindowModel.qml`            | New windows can run `scripts/window-application-identities` with bounded retries.                                                                               |
-| `ApplicationCatalog.qml`     | Startup, app-list changes, and opening Start can run `scripts/application-icons` when the host has no app-library refresh API.                                  |
+| `ApplicationCatalog.qml`     | Startup, app-list changes, icon-revision link changes, and opening Start can run `scripts/application-icons` when the host has no app-library refresh API.      |
 | `ApplicationCatalog.qml`     | Startup and catalog changes can run `scripts/hidden-desktop-entries`.                                                                                           |
 | `ApplicationCatalog.qml`     | App launch uses `uwsm-app`, `gtk-launch`, or `scripts/launch-application`.                                                                                      |
 | `scripts/launch-application` | Can query Ctrl state, call `xdg-terminal-exec --print-id`, dispatch a floating launch, and check new clients with `jq`.                                         |
 | `ShortcutCatalog.qml`        | Startup and a binding-file change run `omarchy menu keybindings --print`.                                                                                       |
-| `ApplicationCatalog.qml`     | Opening a place uses the launch helper to run `uwsm-app -- nautilus --new-window`. Ctrl requests floating.                                                      |
+| `ApplicationCatalog.qml`     | Opening a place uses the launch helper to run the configured file manager (`folio` on 4.6+, mapping `trash:///` to Trash/files; `nautilus` on 4.5).             |
 | `PanelControl.qml`           | Audio right-click runs Omarchy's output mute command.                                                                                                           |
 | `Bar.qml` and hosted widgets | Native widget actions can run their configured commands through `Commons.Util.execDetached`.                                                                    |
 

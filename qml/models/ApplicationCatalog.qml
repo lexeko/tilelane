@@ -10,10 +10,16 @@ QtObject {
     id: root
 
     property string omarchyPath: Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy"
+    readonly property string homeDir: Quickshell.env("HOME") || ""
+    readonly property string userIconsPath: (Quickshell.env("XDG_DATA_HOME") || homeDir + "/.local/share") + "/icons/"
+    readonly property string iconRevisionPath: (Quickshell.env("XDG_STATE_HOME") || homeDir + "/.local/state") + "/omarchy/current/icons.revision"
     property var appLibrary: null
     property var identityOverrides: ({})
     property int revision: 0
     property int indexRevision: 0
+    property int iconThemeRevision: 0
+    property string lastIconLinksRevision: ""
+    property bool iconRevisionInitialized: false
     readonly property var entries: DesktopEntries.applications.values || []
     property var applicationIndex: []
     property var configuredHiddenEntryIds: ({})
@@ -70,6 +76,15 @@ QtObject {
         return AppIdentity.identity(entryFor(record), record);
     }
 
+    function indexedIconUrl(path) {
+        if (typeof path !== "string" || !path)
+            return "";
+        const url = "file://" + path.split("/").map(encodeURIComponent).join("/");
+        if (iconThemeRevision > 0 && path.indexOf(userIconsPath) === 0)
+            return url + "?theme=" + iconThemeRevision;
+        return url;
+    }
+
     function iconSource(iconName) {
         const value = String(iconName || "");
         if (appLibrary && typeof appLibrary.iconSource === "function") {
@@ -81,12 +96,14 @@ QtObject {
             return value;
         if (value.charAt(0) === "/")
             return "file://" + value.split("/").map(encodeURIComponent).join("/");
+        const found = iconIndex[value];
+        if (typeof found === "string" && found.indexOf(userIconsPath) === 0)
+            return indexedIconUrl(found);
         const themed = Quickshell.iconPath(value || "application-x-executable", true);
         if (themed !== "")
             return themed;
-        const found = iconIndex[value];
         if (typeof found === "string" && found)
-            return "file://" + found.split("/").map(encodeURIComponent).join("/");
+            return indexedIconUrl(found);
         return Quickshell.iconPath("application-x-executable", true);
     }
 
@@ -113,20 +130,44 @@ QtObject {
         const next = ({});
         const ranks = ({});
         const paths = String(text || "").split("\n");
+        let count = 0;
         for (let index = 0; index < paths.length; index++) {
             const path = paths[index];
+            if (!path || path.length > 1024)
+                continue;
             const file = path.slice(path.lastIndexOf("/") + 1);
             const dot = file.lastIndexOf(".");
             const name = dot > 0 ? file.slice(0, dot) : "";
             if (!name)
                 continue;
             const rank = iconRank(path);
-            if (!Object.prototype.hasOwnProperty.call(next, name) || rank > ranks[name]) {
+            if (!Object.prototype.hasOwnProperty.call(next, name)) {
+                if (count >= 4096)
+                    continue;
+                next[name] = path;
+                ranks[name] = rank;
+                count++;
+            } else if (rank > ranks[name]) {
                 next[name] = path;
                 ranks[name] = rank;
             }
         }
         iconIndex = next;
+    }
+
+    function handleIconRevision(text) {
+        const parts = String(text || "").trim().split(/\s+/);
+        const linksRev = parts.length >= 2 ? parts[1] : "";
+        if (!iconRevisionInitialized) {
+            iconRevisionInitialized = true;
+            lastIconLinksRevision = linksRev;
+            return;
+        }
+        iconThemeRevision++;
+        if (linksRev === "" || linksRev !== lastIconLinksRevision || Object.keys(iconIndex).length === 0) {
+            lastIconLinksRevision = linksRev;
+            refreshIcons();
+        }
     }
 
     function scheduleIconRefresh() {
@@ -270,6 +311,22 @@ QtObject {
                 stop();
             root.refreshIcons();
         }
+    }
+
+    property FileView iconRevisionFile: FileView {
+        path: root.iconRevisionPath
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: root.handleIconRevision(text())
+        onFileChanged: reload()
+        onLoadFailed: root.iconRevisionInitialized = true
+    }
+
+    property Timer iconScannerWatchdog: Timer {
+        interval: 8000
+        running: root.iconScanner.running
+        onTriggered: root.iconScanner.running = false
     }
 
     property Process iconScanner: Process {

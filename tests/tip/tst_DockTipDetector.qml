@@ -50,6 +50,27 @@ TestCase {
         detector.shellConfig = {
             dock: {
                 position: "bottom",
+                visibility: "hidden"
+            }
+        };
+        verify(!detector.modeMonitor.active);
+        detector.shellConfig = {
+            dock: {
+                position: "bottom",
+                visibility: "off"
+            }
+        };
+        verify(!detector.modeMonitor.active);
+        detector.shellConfig = {
+            dock: {
+                position: "bottom",
+                visibility: "always"
+            }
+        };
+        verify(detector.modeMonitor.active);
+        detector.shellConfig = {
+            dock: {
+                position: "bottom",
                 autohide: false
             }
         };
@@ -76,6 +97,20 @@ TestCase {
         };
         verify(!detector.modeMonitor.active);
         verify(!detector.modeMonitor.retry.running);
+
+        detector.capabilities = {
+            workspaceLayout: true,
+            dockVisibility: true
+        };
+        verify(!detector.modeMonitor.active);
+        verify(detector.conflict);
+        detector.shellConfig = {
+            dock: {
+                position: "bottom",
+                visibility: "hidden"
+            }
+        };
+        verify(!detector.conflict);
         Hyprland.focusedMonitor = null;
     }
 }

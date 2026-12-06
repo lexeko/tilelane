@@ -253,6 +253,7 @@ Item {
                         anchors.centerIn: parent
                         source: trayItem.modelData.icon
                         trayItemId: String(trayItem.modelData.id || "")
+                        trayItemLabel: String(trayItem.modelData.tooltipTitle || trayItem.modelData.title || "")
                         iconSize: BarGeometry.statusIconSize(Commons.Style.bar.iconSize, root.uiScale, Commons.Style.fontScale, Commons.Style.barScaleWithFont)
                         foreground: Commons.Color.bar.text
                     }

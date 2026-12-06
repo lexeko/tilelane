@@ -47,6 +47,9 @@ TestCase {
                 "workspaceMode": "dwindle"
             },
             {
+                "workspaceMode": "scrolling"
+            },
+            {
                 "workspaceMode": ""
             },
             {
@@ -62,14 +65,32 @@ TestCase {
             const candidate = Object.assign({}, state, changed);
             verify(!TipLogic.dockOverlap(candidate), JSON.stringify(changed));
         }
+
+        const allWorkspaceState = Object.assign({}, state, {
+            "dockOnAllWorkspaces": true,
+            "workspaceMode": "dwindle"
+        });
+        verify(TipLogic.dockOverlap(allWorkspaceState));
+        verify(TipLogic.dockOverlap(Object.assign({}, allWorkspaceState, {
+            "workspaceMode": ""
+        })));
+        verify(!TipLogic.dockOverlap(Object.assign({}, allWorkspaceState, {
+            "dockAutohide": true
+        })));
+        verify(!TipLogic.dockOverlap(Object.assign({}, allWorkspaceState, {
+            "fullscreenMode": 1
+        })));
     }
 
     function test_dockChoicesUseSequentialValidatedCommands() {
         for (const position of ["left", "top", "right"]) {
-            const commands = TipLogic.dockActionCommands(position);
-            compare(JSON.stringify(commands), JSON.stringify([["omarchy", "dock", "position", position], ["omarchy", "dock", "autohide", "on"]]));
+            const legacyCommands = TipLogic.dockActionCommands(position);
+            compare(JSON.stringify(legacyCommands), JSON.stringify([["omarchy", "dock", "position", position], ["omarchy", "dock", "autohide", "on"]]));
+            const visibilityCommands = TipLogic.dockActionCommands(position, true);
+            compare(JSON.stringify(visibilityCommands), JSON.stringify([["omarchy", "dock", "position", position], ["omarchy", "dock", "visibility", "hidden"]]));
         }
         compare(TipLogic.dockActionCommands("bottom").length, 0);
+        compare(TipLogic.dockActionCommands("bottom", true).length, 0);
         compare(TipLogic.dockActionCommands("left; false").length, 0);
     }
 

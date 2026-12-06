@@ -27,8 +27,53 @@ valid_text "$expected_window_id" 1 || exit 2
 valid_text "$web_app_host" 1 || exit 2
 valid_text "$place_uri" 1 || exit 2
 
+resolve_file_manager() {
+  local default_app=""
+  if command -v xdg-mime >/dev/null 2>&1; then
+    default_app="$(xdg-mime query default inode/directory 2>/dev/null || true)"
+  fi
+  if [[ "$default_app" == "folio.desktop" ]] && command -v folio >/dev/null 2>&1; then
+    printf 'folio\n'
+    return
+  fi
+  if [[ "$default_app" == "org.gnome.Nautilus.desktop" ]] && command -v nautilus >/dev/null 2>&1; then
+    printf 'nautilus\n'
+    return
+  fi
+  if command -v folio >/dev/null 2>&1; then
+    printf 'folio\n'
+  elif command -v nautilus >/dev/null 2>&1; then
+    printf 'nautilus\n'
+  else
+    printf 'xdg-open\n'
+  fi
+}
+
+file_manager=""
 if [[ -n "$place_uri" ]]; then
-  expected_window_id="org.gnome.Nautilus"
+  file_manager="$(resolve_file_manager)"
+  case "$file_manager" in
+    folio)
+      desktop_file_id="folio.desktop"
+      expected_window_id="folio"
+      if [[ "$place_uri" == "trash:///" ]]; then
+        data_home="${XDG_DATA_HOME:-}"
+        if [[ "$data_home" != /* ]]; then
+          data_home="${HOME}/.local/share"
+        fi
+        trash_dir="${data_home%/}/Trash"
+        place_uri="$trash_dir/files"
+        [[ -d "$place_uri" ]] || (umask 077 && mkdir -p -- "$trash_dir" "$place_uri" "$trash_dir/info") 2>/dev/null || true
+      fi
+      ;;
+    nautilus)
+      desktop_file_id="org.gnome.Nautilus.desktop"
+      expected_window_id="org.gnome.Nautilus"
+      ;;
+    *)
+      expected_window_id=""
+      ;;
+  esac
   web_app_host=""
   run_in_terminal=0
 fi
@@ -50,7 +95,11 @@ fi
 
 if [[ "$mode" == "normal" ]]; then
   if [[ -n "$place_uri" ]]; then
-    exec uwsm-app -- nautilus --new-window -- "$place_uri"
+    case "$file_manager" in
+      folio) exec uwsm-app -- folio -- "$place_uri" ;;
+      nautilus) exec uwsm-app -- nautilus --new-window -- "$place_uri" ;;
+      *) exec uwsm-app -- xdg-open "$place_uri" ;;
+    esac
   fi
   exec uwsm-app -- gtk-launch -- "$desktop_file_id"
 fi
@@ -82,7 +131,11 @@ fi
 
 command="exec uwsm-app -- gtk-launch -- $(shell_quote "$desktop_file_id")"
 if [[ -n "$place_uri" ]]; then
-  command="exec uwsm-app -- nautilus --new-window -- $(shell_quote "$place_uri")"
+  case "$file_manager" in
+    folio) command="exec uwsm-app -- folio -- $(shell_quote "$place_uri")" ;;
+    nautilus) command="exec uwsm-app -- nautilus --new-window -- $(shell_quote "$place_uri")" ;;
+    *) command="exec uwsm-app -- xdg-open $(shell_quote "$place_uri")" ;;
+  esac
 fi
 launch_result="$(hyprctl eval "hl.exec_cmd($(lua_quote "$command"), { float = true })" 2>&1)" || exit 1
 case "${launch_result,,}" in

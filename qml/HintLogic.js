@@ -87,6 +87,10 @@ function startIndicator(id, active) {
         return active === true ? "Allow Notifications" : "Silence Notifications";
     if (key === "StayAwake")
         return active === true ? "Allow Idle Lock & Screensaver" : "Stay Awake";
+    if (key === "PasswordlessSudo")
+        return active === true ? "Disable Passwordless Sudo" : "Passwordless Sudo";
+    if (key === "PasswordlessLogin")
+        return active === true ? "Disable Passwordless Login" : "Passwordless Login";
     return key.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
 }
 

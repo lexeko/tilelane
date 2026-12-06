@@ -8,9 +8,10 @@ Item {
 
     required property string source
     property string trayItemId: ""
+    property string trayItemLabel: ""
     required property real iconSize
     required property color foreground
-    readonly property string safeSource: TrayIconSource.themeSource(source, trayItemId)
+    readonly property string safeSource: TrayIconSource.themeSource(source, trayItemId, trayItemLabel)
     readonly property bool symbolic: safeSource.split("?")[0].endsWith("-symbolic")
     readonly property bool roamPixmap: /^Roam_status_icon_[0-9]{1,6}$/.test(trayItemId) && /^image:\/\/(?:qspixmap|qsimage)\//.test(source)
     readonly property string badgeProbePath: decodeURIComponent(String(Qt.resolvedUrl("../../scripts/roam-tray-badge")).replace(/^file:\/\//, ""))

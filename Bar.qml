@@ -48,9 +48,13 @@ Item {
     readonly property bool vertical: false
     readonly property int barSize: Math.round(barHeight)
     readonly property bool barHidden: false
+    readonly property bool sessionLocked: false
     readonly property bool transparent: background.a < 1
     readonly property bool reducedMotion: tilelaneSettings.values.reducedMotion
     readonly property bool foregroundAnimationEnabled: !reducedMotion
+    readonly property bool traySectionDragActive: false
+    readonly property bool traySectionPopoutOpen: false
+    readonly property var layoutConfig: barConfig && barConfig.layout ? barConfig.layout : ({})
     property var activePopout: null
     property var startMenus: []
     property var startContextMenus: []
@@ -950,10 +954,6 @@ Item {
             root.unregisterTooltipHost(barHint);
         }
 
-        Ui.ScreenMoveRemap {
-            window: barWindow
-        }
-
         WindowFilter {
             id: screenWindows
 
@@ -990,6 +990,7 @@ Item {
             pinnedApplications: startPinnedApplications
             bar: root
             barWidgetRegistry: root.barWidgetRegistry
+            capabilities: omarchyCapabilities
             uiScale: root.barScale
             barHeight: root.barHeight
         }
@@ -999,6 +1000,7 @@ Item {
 
             anchorItem: startButton
             bar: root
+            version: root.manifest && root.manifest.version ? String(root.manifest.version) : ""
             superStartEnabled: root.superStartEnabled
             semiTransparent: root.semiTransparent
             onSuperStartToggled: root.toggleSuperStart()

@@ -160,8 +160,8 @@ If a bookmark is missing or stale, check
 `~/.config/gtk-3.0/bookmarks`. Tilelane reads `~/.gtk-bookmarks` only when that
 file is unavailable. An empty GTK 3 bookmark file means no bookmarks.
 
-Home, Recent, Starred, Network, and Trash are built-in entries. Removing
-bookmarks does not remove those entries.
+Home and Trash (plus Recent, Starred, and Network when Nautilus is active) are
+built-in entries. Removing bookmarks does not remove those entries.
 
 ## Check native panels and shortcuts
 

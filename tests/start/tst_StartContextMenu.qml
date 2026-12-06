@@ -12,6 +12,7 @@ TestCase {
     height: 160
     property int superToggles: 0
     property int translucentToggles: 0
+    property var openedUrls: []
 
     QtObject {
         id: fakeBar
@@ -35,8 +36,13 @@ TestCase {
 
         anchorItem: anchor
         bar: fakeBar
+        version: "0.5.3"
         superStartEnabled: false
         semiTransparent: true
+        openExternalUrl: function (url) {
+            testCase.openedUrls = testCase.openedUrls.concat([url]);
+            return true;
+        }
         onSuperStartToggled: {
             testCase.superToggles++;
             superStartEnabled = !superStartEnabled;
@@ -51,6 +57,7 @@ TestCase {
         mouseMove(testCase, 300, 150);
         superToggles = 0;
         translucentToggles = 0;
+        openedUrls = [];
         menu.open = false;
         menu.superStartEnabled = false;
         menu.semiTransparent = true;
@@ -96,6 +103,17 @@ TestCase {
         keyClick(Qt.Key_Up);
         compare(menu.currentIndex, 0);
 
+        keyClick(Qt.Key_Down);
+        keyClick(Qt.Key_Down);
+        compare(menu.currentIndex, 2);
+        compare(menu.versionLabel, "Tilelane 0.5.3");
+        keyClick(Qt.Key_Return);
+        compare(openedUrls.length, 1);
+        compare(openedUrls[0], "https://github.com/lexeko/tilelane/issues/new?template=bug_report.yml&tilelane_version=0.5.3");
+        verify(!menu.open);
+
+        menu.open = true;
+        menu.focusTarget.forceActiveFocus();
         keyClick(Qt.Key_Escape);
         verify(!menu.open);
     }

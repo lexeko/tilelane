@@ -97,7 +97,7 @@ XDG_DATA_HOME="$test_dir/data" TEST_DIR="$test_dir" OUTPUT="$test_dir/native-pro
 rg -q 'string "org.freedesktop.DBus"' "$test_dir/activatable.log"
 rg -q 'org.freedesktop.DBus.Error.ServiceUnknown' "$test_dir/activation.log"
 printf 'Private D-Bus: no activatable desktop services; portal activation rejected\n'
-pixels=$(magick "$test_dir/native-provider.png" -format '%[pixel:p{16,16}] %[pixel:p{48,16}] %[pixel:p{80,16}] %[pixel:p{112,16}] %[pixel:p{144,16}]' info:)
+pixels=$(magick "$test_dir/native-provider.png" -alpha on -format '%[pixel:p{16,16}] %[pixel:p{48,16}] %[pixel:p{80,16}] %[pixel:p{112,16}] %[pixel:p{144,16}]' info:)
 printf '%s\n' "$pixels"
 [[ "$pixels" == 'srgba(0,255,0,1) srgba(0,255,0,1) srgba(128,128,128,1) srgba(128,128,128,1) srgba(128,128,128,1)' ]]
 printf 'Native provider: themed, path-stripped, opaque fallback, file fallback, missing-name fallback passed\n'

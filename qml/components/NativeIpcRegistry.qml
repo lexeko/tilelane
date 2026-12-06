@@ -29,10 +29,12 @@ Item {
                 continue;
             if (next.some(lease => lease.handler === handler))
                 continue;
+            const hasExisting = next.some(lease => lease.targetName === handler.target);
             next.push(leaseComponent.createObject(root, {
                 handler: handler,
                 host: host,
-                targetName: handler.target
+                targetName: handler.target,
+                blocked: hasExisting
             }));
         }
         leases = next;
@@ -60,11 +62,11 @@ Item {
         if (stopped || synchronizing)
             return;
         synchronizing = true;
-        // Release every old owner before registering any replacement.
+        // Compute winners first, then release every losing owner before
+        // enabling any replacement without toggling an unchanged winner.
         const winners = ({});
         for (let index = 0; index < leases.length; index++) {
             const lease = leases[index];
-            lease.blocked = true;
             if (!lease.handler || !lease.host)
                 continue;
             const key = lease.targetName;
@@ -72,8 +74,15 @@ Item {
             if (!previous || (lease.host.screenName === preferredScreenName && previous.host.screenName !== preferredScreenName))
                 winners[key] = lease;
         }
-        for (const key in winners)
-            winners[key].blocked = false;
+        for (let index = 0; index < leases.length; index++) {
+            const lease = leases[index];
+            if (winners[lease.targetName] !== lease)
+                lease.blocked = true;
+        }
+        for (const key in winners) {
+            if (winners[key].blocked)
+                winners[key].blocked = false;
+        }
         synchronizing = false;
     }
 

@@ -38,10 +38,12 @@ entry "$test_dir/system-a/applications/gnome-only.desktop" 'OnlyShowIn=GNOME;'
 entry "$test_dir/system-a/applications/z-visible.desktop" ''
 entry "$test_dir/system-b/applications/not-hyprland.desktop" 'NotShowIn=GNOME;Hyprland;'
 entry "$test_dir/system-b/applications/allowed.desktop" 'OnlyShowIn=omarchy;'
-mkdir -p "$test_dir/store"
+mkdir -p "$test_dir/store" "$test_dir/outside/apps"
 entry "$test_dir/store/nix-hidden.desktop" 'NoDisplay = true'
+entry "$test_dir/outside/apps/escaped-hidden.desktop" 'NoDisplay=true'
 ln -s "$test_dir/store/nix-hidden.desktop" "$test_dir/home/.nix-profile/share/applications/nix-hidden.desktop"
 ln -s "$test_dir/store/missing.desktop" "$test_dir/home/.nix-profile/share/applications/dangling.desktop"
+ln -s "$test_dir/outside/apps" "$test_dir/user/applications/escaped-dir"
 expect $'gnome-only\nnix-hidden\nnot-hyprland'
 
 # User entries override system entries in both directions.

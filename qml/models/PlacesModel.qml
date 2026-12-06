@@ -10,37 +10,12 @@ QtObject {
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
+    property string fileManager: ""
     property string gtkBookmarksText: ""
     property string legacyBookmarksText: ""
     property string userDirsText: ""
     property bool gtkBookmarksAvailable: false
-    readonly property var primaryPlaces: [
-        {
-            "name": "Home",
-            "uri": home,
-            "iconName": "user-home-symbolic"
-        },
-        {
-            "name": "Recent",
-            "uri": "recent:///",
-            "iconName": "document-open-recent-symbolic"
-        },
-        {
-            "name": "Starred",
-            "uri": "starred:///",
-            "iconName": "starred-symbolic"
-        },
-        {
-            "name": "Network",
-            "uri": "network:///",
-            "iconName": "network-computer-symbolic"
-        },
-        {
-            "name": "Trash",
-            "uri": "trash:///",
-            "iconName": "user-trash-symbolic"
-        }
-    ]
+    readonly property var primaryPlaces: PlacesLogic.primaryPlaces(home, fileManager)
     readonly property var pinnedPlaces: PlacesLogic.parseBookmarks(gtkBookmarksAvailable ? gtkBookmarksText : legacyBookmarksText, userDirsText, home)
     readonly property var places: PlacesLogic.combined(primaryPlaces, pinnedPlaces)
 

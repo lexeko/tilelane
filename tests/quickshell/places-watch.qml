@@ -9,6 +9,7 @@ ShellRoot {
     readonly property string testDir: Quickshell.env("TILELANE_PLACES_TEST_DIR")
     readonly property string snapshot: JSON.stringify({
         "available": places.gtkBookmarksAvailable,
+        "primary": places.primaryPlaces,
         "places": places.pinnedPlaces
     })
 
@@ -20,6 +21,7 @@ ShellRoot {
     PlacesModel {
         id: places
 
+        fileManager: Quickshell.env("TILELANE_PLACES_FILE_MANAGER")
         gtkBookmarks.path: root.testDir + "/bookmarks"
         legacyBookmarks.path: root.testDir + "/legacy-bookmarks"
         userDirectories.path: root.testDir + "/user-dirs.dirs"

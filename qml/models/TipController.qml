@@ -70,7 +70,7 @@ QtObject {
     function runAction(id, choice) {
         if (id !== "dock-overlap" || actionPending)
             return false;
-        const commands = TipLogic.dockActionCommands(choice);
+        const commands = TipLogic.dockActionCommands(choice, !!(capabilities && capabilities.dockVisibility));
         if (commands.length !== 2)
             return false;
         errorKey = "";

@@ -48,7 +48,25 @@ if [[ "${1:-}" == "--print-id" ]]; then
 fi
 EOF
 
-chmod 755 "$test_dir/bin/hyprctl" "$test_dir/bin/uwsm-app" "$test_dir/bin/xdg-terminal-exec"
+cat >"$test_dir/bin/xdg-mime" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "query" && "${2:-}" == "default" && "${3:-}" == "inode/directory" ]]; then
+  printf '%s\n' "${TILELANE_TEST_DEFAULT_FM:-org.gnome.Nautilus.desktop}"
+fi
+EOF
+
+cat >"$test_dir/bin/nautilus" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+
+cat >"$test_dir/bin/folio" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+
+chmod 755 "$test_dir/bin/hyprctl" "$test_dir/bin/uwsm-app" "$test_dir/bin/xdg-terminal-exec" "$test_dir/bin/xdg-mime" "$test_dir/bin/nautilus" "$test_dir/bin/folio"
 export PATH="$test_dir/bin:$PATH"
 
 reset_case() {
@@ -117,6 +135,7 @@ if [[ "$(grep -Fc $'hyprctl\t-j\tclients' "$TILELANE_TEST_LOG")" -ne 2 ]]; then
 fi
 
 reset_case
+export TILELANE_TEST_DEFAULT_FM=org.gnome.Nautilus.desktop
 place_uri="file:///tmp/Folder with spaces"
 bash "$repo_dir/scripts/launch-application" auto 0 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "$place_uri"
 grep -F $'uwsm-app\t--\tnautilus\t--new-window\t--\t'"$place_uri" "$TILELANE_TEST_LOG" >/dev/null || fail "ordinary place launch lost its URI"
@@ -126,6 +145,7 @@ fi
 
 for launch_mode in auto floating; do
   reset_case
+  export TILELANE_TEST_DEFAULT_FM=org.gnome.Nautilus.desktop
   printf '%s\n' '[{"address":"0x111","class":"org.gnome.Nautilus","floating":false}]' >"$TILELANE_TEST_STATE"
   export TILELANE_TEST_AFTER='[{"address":"0x111","class":"org.gnome.Nautilus","floating":false},{"address":"0x222","class":"org.gnome.Nautilus","floating":false}]'
   bash "$repo_dir/scripts/launch-application" "$launch_mode" 1 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "$place_uri"
@@ -135,6 +155,44 @@ for launch_mode in auto floating; do
     fail "floating place launch changed the existing Files window"
   fi
 done
+
+reset_case
+export TILELANE_TEST_DEFAULT_FM=folio.desktop
+bash "$repo_dir/scripts/launch-application" auto 0 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "$place_uri"
+grep -F $'uwsm-app\t--\tfolio\t--\t'"$place_uri" "$TILELANE_TEST_LOG" >/dev/null || fail "ordinary Folio place launch lost its URI"
+if grep -F $'hyprctl\teval' "$TILELANE_TEST_LOG" >/dev/null; then
+  fail "ordinary Folio place launch requested floating"
+fi
+
+for launch_mode in auto floating; do
+  reset_case
+  export TILELANE_TEST_DEFAULT_FM=folio.desktop
+  printf '%s\n' '[{"address":"0x111","class":"folio","floating":false}]' >"$TILELANE_TEST_STATE"
+  export TILELANE_TEST_AFTER='[{"address":"0x111","class":"folio","floating":false},{"address":"0x222","class":"folio","floating":false}]'
+  bash "$repo_dir/scripts/launch-application" "$launch_mode" 1 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "$place_uri"
+  grep -F "folio -- '$place_uri'" "$TILELANE_TEST_LOG" >/dev/null || fail "floating Folio place launch lost its URI"
+  grep -F 'address:0x222' "$TILELANE_TEST_LOG" >/dev/null || fail "new Folio window did not float"
+  if grep -E 'dispatch.*address:0x111' "$TILELANE_TEST_LOG" >/dev/null; then
+    fail "floating Folio place launch changed the existing Folio window"
+  fi
+done
+
+reset_case
+export TILELANE_TEST_DEFAULT_FM=org.gnome.Nautilus.desktop
+bash "$repo_dir/scripts/launch-application" auto 0 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "trash:///"
+grep -F $'uwsm-app\t--\tnautilus\t--new-window\t--\ttrash:///' "$TILELANE_TEST_LOG" >/dev/null || fail "Nautilus Trash URI changed"
+
+reset_case
+export TILELANE_TEST_DEFAULT_FM=folio.desktop
+XDG_DATA_HOME="$test_dir/xdg-data" bash "$repo_dir/scripts/launch-application" auto 0 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "trash:///"
+grep -F $'uwsm-app\t--\tfolio\t--\t'"$test_dir/xdg-data/Trash/files" "$TILELANE_TEST_LOG" >/dev/null || fail "Folio Trash URI was not resolved to Trash/files"
+[[ -d "$test_dir/xdg-data/Trash/files" && -d "$test_dir/xdg-data/Trash/info" ]] || fail "Folio Trash directories were not prepared"
+
+reset_case
+export TILELANE_TEST_DEFAULT_FM=folio.desktop
+export TILELANE_TEST_AFTER='[{"address":"0x333","class":"folio","floating":true}]'
+XDG_DATA_HOME="$test_dir/xdg-data" bash "$repo_dir/scripts/launch-application" floating 1 org.gnome.Nautilus.desktop org.gnome.Nautilus "" 0 "trash:///"
+grep -F "folio -- '$test_dir/xdg-data/Trash/files'" "$TILELANE_TEST_LOG" >/dev/null || fail "floating Folio Trash launch lost Trash/files path"
 
 if bash "$repo_dir/scripts/launch-application" floating 1 $'bad\n.desktop' Bad "" >/dev/null 2>&1; then
   fail "invalid desktop ID was accepted"

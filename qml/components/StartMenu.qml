@@ -18,6 +18,7 @@ PanelWindow {
     required property var pinnedApplications
     property var bar: null
     property var barWidgetRegistry: null
+    property var capabilities: null
     property bool open: false
     property bool focusPrimed: false
     property bool focusAcquired: false
@@ -310,6 +311,8 @@ PanelWindow {
 
     PlacesModel {
         id: placesModel
+
+        fileManager: root.capabilities ? root.capabilities.fileManager : ""
     }
 
     Shortcut {

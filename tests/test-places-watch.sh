@@ -41,7 +41,7 @@ await_state() {
   return 1
 }
 
-await_state '.available and ([.places[].name] == ["Documents", "Downloads"])' 'initial bookmarks'
+await_state '.available and ([.primary[].name] == ["Home", "Recent", "Starred", "Network", "Trash"]) and ([.places[].name] == ["Documents", "Downloads"])' 'initial bookmarks'
 
 # Files saves bookmarks by replacing the file. Keep watching the replacement.
 printf 'file:///tmp/documents Documents\n' >"$test_dir/replacement"
@@ -70,5 +70,15 @@ await_state '.places[0].iconName == "folder-documents-symbolic"' 'directory icon
 
 printf 'XDG_DOWNLOAD_DIR="/tmp/documents"\n' >"$test_dir/user-dirs.dirs"
 await_state '.places[0].iconName == "folder-download-symbolic"' 'changed user directory icon'
+
+kill "$shell_pid" 2>/dev/null || true
+wait "$shell_pid" 2>/dev/null || true
+shell_pid=""
+rm -f -- "$test_dir/state.json"
+
+QT_QPA_PLATFORM=offscreen TILELANE_PLACES_TEST_DIR="$test_dir" TILELANE_PLACES_FILE_MANAGER=folio \
+  quickshell --path "$test_dir" --no-color >"$test_dir/result.log" 2>&1 &
+shell_pid=$!
+await_state '.available and ([.primary[].name] == ["Home", "Trash"]) and ([.places[].name] == ["Documents"])' 'folio primary places'
 
 printf 'Places watcher: pass\n'

@@ -1,0 +1,49 @@
+name: Bug report
+description: Report something that broke or looks wrong in Tilelane.
+labels: ["bug"]
+body:
+  - type: input
+    id: tilelane_version
+    attributes:
+      label: Tilelane version
+      description: Shown in the Start button right-click menu.
+      placeholder: "0.5.3"
+    validations:
+      required: true
+
+  - type: input
+    id: omarchy_version
+    attributes:
+      label: Omarchy version
+      description: Run `omarchy version` in a terminal if you are not sure.
+      placeholder: "4.6.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Short steps to trigger the issue.
+      placeholder: |
+        1. Open Start
+        2. Click ...
+        3. See ...
+    validations:
+      required: false
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Screenshots or logs (optional)
+      description: Drop screenshots here, or paste relevant lines from `journalctl --user -n 50`.
+    validations:
+      required: false

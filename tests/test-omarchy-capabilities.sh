@@ -26,7 +26,7 @@ await_state() {
   return 1
 }
 
-for scenario in missing layout minimize both; do
+for scenario in missing layout minimize both folio nautilus-preferred; do
   case_dir="$test_dir/$scenario"
   mkdir -p "$case_dir/bin" "$case_dir/qml/models" "$case_dir/state/omarchy/workspace-layouts"
   ln -s /bin/sh "$case_dir/bin/sh"
@@ -45,6 +45,17 @@ SH
   if [[ "$scenario" == minimize || "$scenario" == both ]]; then
     printf '#!/bin/sh\nexit 0\n' > "$case_dir/bin/omarchy-hyprland-window-minimize"
     chmod +x "$case_dir/bin/omarchy-hyprland-window-minimize"
+  fi
+  if [[ "$scenario" == folio ]]; then
+    printf '#!/bin/sh\nprintf "Usage: omarchy-dock visibility [always|hidden]\\n"\n' > "$case_dir/bin/omarchy-dock"
+    printf '#!/bin/sh\nexit 0\n' > "$case_dir/bin/folio"
+    chmod +x "$case_dir/bin/omarchy-dock" "$case_dir/bin/folio"
+  fi
+  if [[ "$scenario" == nautilus-preferred ]]; then
+    printf '#!/bin/sh\nprintf "org.gnome.Nautilus.desktop\\n"\n' > "$case_dir/bin/xdg-mime"
+    printf '#!/bin/sh\nexit 0\n' > "$case_dir/bin/folio"
+    printf '#!/bin/sh\nexit 0\n' > "$case_dir/bin/nautilus"
+    chmod +x "$case_dir/bin/xdg-mime" "$case_dir/bin/folio" "$case_dir/bin/nautilus"
   fi
 
   # Restrict command discovery to test helpers, independently of the host version.
@@ -68,6 +79,13 @@ SH
   else
     await_state '(.minimize | not)'
   fi
+  if [[ "$scenario" == folio ]]; then
+    await_state '.dockVisibility and .fileManager == "folio"'
+  elif [[ "$scenario" == nautilus-preferred ]]; then
+    await_state '(.dockVisibility | not) and .fileManager == "nautilus"'
+  else
+    await_state '(.dockVisibility | not) and .fileManager == ""'
+  fi
   if rg -q 'Process failed to start|TypeError|ReferenceError' "$case_dir/result.log"; then
     cat "$case_dir/result.log" >&2
     exit 1
@@ -76,4 +94,4 @@ SH
   wait "$shell_pid" || true
   shell_pid=""
 done
-printf 'Omarchy capabilities: pass (absent, partial, full; live workspace-mode changes)\n'
+printf 'Omarchy capabilities: pass (absent, partial, full, file managers; live workspace-mode changes)\n'

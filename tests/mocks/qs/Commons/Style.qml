@@ -8,7 +8,11 @@ QtObject {
             family: "sans-serif",
             menuFamily: "sans-serif",
             subtitle: 14,
-            body: 14
+            body: 14,
+            bodySmall: 12
+        })
+    property var spacing: ({
+            hairline: 1
         })
 
     function space(value) {

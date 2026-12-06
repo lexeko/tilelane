@@ -9,6 +9,8 @@ ShellRoot {
         checked: capabilities.checked,
         layout: capabilities.workspaceLayout,
         minimize: capabilities.nativeMinimize,
+        dockVisibility: capabilities.dockVisibility,
+        fileManager: capabilities.fileManager,
         active: monitor.active,
         mode: monitor.modeFor(2),
         retry: monitor.retry.running,

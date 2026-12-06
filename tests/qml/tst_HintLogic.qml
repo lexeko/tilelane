@@ -33,6 +33,10 @@ TestCase {
         compare(HintLogic.startIndicator("ScreenRecording", true), "Stop recording");
         compare(HintLogic.startIndicator("StayAwake", false), "Stay Awake");
         compare(HintLogic.startIndicator("StayAwake", true), "Allow Idle Lock & Screensaver");
+        compare(HintLogic.startIndicator("PasswordlessSudo", false), "Passwordless Sudo");
+        compare(HintLogic.startIndicator("PasswordlessSudo", true), "Disable Passwordless Sudo");
+        compare(HintLogic.startIndicator("PasswordlessLogin", false), "Passwordless Login");
+        compare(HintLogic.startIndicator("PasswordlessLogin", true), "Disable Passwordless Login");
         compare(HintLogic.startIndicator("CustomIndicator", false), "Custom Indicator");
     }
 

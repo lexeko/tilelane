@@ -181,11 +181,12 @@ check_branding_refresh_policy() {
 check_places_policy() {
   local menu="$repo_dir/qml/components/StartMenu.qml"
   local model="$repo_dir/qml/models/PlacesModel.qml"
+  local logic="$repo_dir/qml/PlacesLogic.js"
   if ! rg -q 'placeRowHeight: px\(38\)' "$menu"; then
     printf 'Start menu Places rows do not use the compact height\n' >&2
     return 1
   fi
-  if ! rg -q '"name": "Trash"' "$model" || ! rg -q '"uri": "trash:///"' "$model" || ! rg -q '"iconName": "user-trash-symbolic"' "$model"; then
+  if ! rg -q 'PlacesLogic\.primaryPlaces' "$model" || ! rg -q '"name": "Trash"' "$logic" || ! rg -q '"uri": "trash:///"' "$logic" || ! rg -q '"iconName": "user-trash-symbolic"' "$logic"; then
     printf 'Start menu Places model is missing the Files Trash location\n' >&2
     return 1
   fi
