@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.3
+
+- Support Omarchy 4.6 alongside Omarchy 4.5.
+- Open Start folders with Folio on Omarchy 4.6 while keeping Nautilus on
+  Omarchy 4.5.
+- Update app icons automatically when switching themes or icon sets in
+  Omarchy 4.6, and keep icon scans fast and lightweight.
+- Show the Dock tip on both tiled and floating workspaces in Omarchy 4.6 using
+  the new dock visibility setting.
+- Fix Network, Chrome, and Superwhisper icons, and add labels for Omarchy 4.6's
+  Passwordless Sudo and Passwordless Login indicators.
+- Show Tilelane's version and a Report issue link in the Start right-click menu.
+
 ## 0.5.2
 
 - Load widgets configured in Omarchy 4.5's `centerBegin` and `centerEnd`
