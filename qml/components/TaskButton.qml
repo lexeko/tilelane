@@ -9,7 +9,6 @@ import qs.Commons as Commons
 Rectangle {
     id: root
 
-    property string workspaceLabel: ""
     property string windowAddress: ""
     property string appId: "Application"
     property string desktopId: ""
@@ -33,7 +32,7 @@ Rectangle {
     readonly property string visualState: TaskLogic.visualState(pointer.pressed, activeFocus, pointer.containsMouse || contextMenu.open, launching, urgent, windowActive, minimized)
     readonly property bool tooltipHovered: pointer.containsMouse
     readonly property string hintText: HintLogic.task(displayTitle)
-    readonly property real leftPadding: px(7) + groupLabel.width
+    readonly property real leftPadding: px(7)
     readonly property real iconSize: px(20)
     readonly property real titleGap: px(7)
     readonly property real rightPadding: px(8)
@@ -101,30 +100,6 @@ Rectangle {
         radius: root.radius
         color: Commons.Util.alpha(Commons.Color.urgent, 0.12)
         visible: root.launching
-    }
-
-    Text {
-        id: groupLabel
-        visible: root.workspaceLabel !== ""
-        width: root.workspaceLabel !== "" ? root.px(21) : 0
-        anchors.left: parent.left
-        anchors.leftMargin: root.px(3)
-        anchors.verticalCenter: parent.verticalCenter
-        text: root.workspaceLabel
-        textFormat: Text.PlainText
-        color: Commons.Color.bar.text
-        horizontalAlignment: Text.AlignHCenter
-        font.family: Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.bodySmall
-        font.weight: Font.Medium
-
-        Rectangle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: Commons.Style.spacing.hairline
-            height: root.px(16)
-            color: Commons.Util.alpha(Commons.Color.bar.text, 0.32)
-        }
     }
 
     Item {

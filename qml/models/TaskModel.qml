@@ -12,6 +12,7 @@ Item {
     required property var applicationCatalog
     required property int applicationRevision
     property var minimizedOrigins: ({})
+    property var workspaceOrder: []
     property alias model: tasks
 
     function recordAt(index) {
@@ -38,20 +39,40 @@ Item {
         };
     }
 
+    // Keep the positions of temporarily empty groups in the saved order.
+    function orderAfterDrop(source, target) {
+        if (source === target || source <= 0 || target <= 0)
+            return null;
+        const order = workspaceOrder.slice();
+        const visible = [];
+        for (let index = 0; index < tasks.count; index++) {
+            const task = tasks.get(index);
+            if (!task.workspaceLabel)
+                continue;
+            visible.push(task.taskWorkspaceId);
+            if (order.indexOf(task.taskWorkspaceId) === -1)
+                order.push(task.taskWorkspaceId);
+        }
+        if (!visible.includes(source) || !visible.includes(target))
+            return null;
+        const destination = order.indexOf(target);
+        order.splice(order.indexOf(source), 1);
+        order.splice(destination, 0, source);
+        return order;
+    }
+
     function rebuild() {
         const records = [];
         for (let index = 0; index < sourceModel.count; index++)
             records.push(recordAt(index));
-        const taskRecords = AppIdentity.taskRecords(records, record => applicationCatalog.identityFor(record));
-
-        const grouped = taskRecords.length > 1 && taskRecords[0].taskWorkspaceId !== taskRecords[taskRecords.length - 1].taskWorkspaceId;
+        const taskRecords = AppIdentity.taskRecords(records, record => applicationCatalog.identityFor(record), workspaceOrder);
 
         // Move existing delegates as workspaces change, preserving the lane's
         // scroll position and each window's button identity.
         for (let taskIndex = 0; taskIndex < taskRecords.length; taskIndex++) {
             const task = taskRecords[taskIndex];
             const firstInGroup = taskIndex === 0 || taskRecords[taskIndex - 1].taskWorkspaceId !== task.taskWorkspaceId;
-            task.workspaceLabel = grouped && firstInGroup ? WorkspaceLogic.label(task.taskWorkspaceId) : "";
+            task.workspaceLabel = firstInGroup ? WorkspaceLogic.label(task.taskWorkspaceId) : "";
             let currentIndex = taskIndex;
             while (currentIndex < tasks.count && tasks.get(currentIndex).address !== task.address)
                 currentIndex++;
@@ -72,6 +93,7 @@ Item {
 
     visible: false
 
+    onWorkspaceOrderChanged: rebuild()
     onSourceRevisionChanged: rebuild()
     onApplicationRevisionChanged: rebuild()
     onMinimizedOriginsChanged: rebuild()

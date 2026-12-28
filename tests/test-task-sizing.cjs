@@ -86,7 +86,7 @@ Item {
     // A workspace number participates in natural width without moving the cap.
     await ipc('group', 0, '10');
     const numbered = await waitFor(s => s.tasks[0].width > shortWidth);
-    assert.equal(numbered.tasks[0].width, shortWidth + 21);
+    assert.equal(numbered.tasks[0].width, shortWidth + 26);
     assert.equal(numbered.tasks[1].width, roomy.tasks[1].width);
     assert(!numbered.overflow);
     await ipc('group', 0, '');

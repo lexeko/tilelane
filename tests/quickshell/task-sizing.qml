@@ -64,6 +64,7 @@ ShellRoot {
                 } else {
                     tasks.append({
                         workspaceLabel: "",
+                        taskWorkspaceId: 1,
                         address: "0x" + (i + 1),
                         title: values[i],
                         appId: "test",

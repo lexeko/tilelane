@@ -44,7 +44,24 @@ function dismissedTips(value) {
     return result;
 }
 
+function workspaceOrders(value) {
+    if (!isObject(value))
+        throw new Error("expected workspace orders by monitor");
+    const orders = {};
+    for (const monitor of Object.keys(value)) {
+        const ids = value[monitor];
+        if (!monitor || monitor === "__proto__" || !Array.isArray(ids))
+            throw new Error("invalid monitor workspace order");
+        if (ids.some(id => !Number.isInteger(id) || id < 1 || id > 2147483647))
+            throw new Error("invalid workspace ID");
+        orders[monitor] = Array.from(new Set(ids));
+    }
+    return orders;
+}
+
 function field(key, value) {
+    if (key === "tilelaneWorkspaceOrder")
+        return workspaceOrders(value);
     if (key === "tilelanePins" || key === "tilelaneStartPins")
         return pins(value);
     if (key === "tilelaneIdentityOverrides")
@@ -62,8 +79,8 @@ function field(key, value) {
 
 function read(bar) {
     const source = isObject(bar) ? bar : {};
-    const result = { tilelanePins: [], tilelaneStartPins: [], tilelaneIdentityOverrides: {}, tilelaneDismissedTips: [], tilelaneTranslucent: true, tilelaneSuperStart: false, reducedMotion: false, errors: [] };
-    const keys = ["tilelanePins", "tilelaneStartPins", "tilelaneIdentityOverrides", "tilelaneDismissedTips", "tilelaneTranslucent", "tilelaneSuperStart", "reducedMotion"];
+    const result = { tilelaneWorkspaceOrder: {}, tilelanePins: [], tilelaneStartPins: [], tilelaneIdentityOverrides: {}, tilelaneDismissedTips: [], tilelaneTranslucent: true, tilelaneSuperStart: false, reducedMotion: false, errors: [] };
+    const keys = ["tilelaneWorkspaceOrder", "tilelanePins", "tilelaneStartPins", "tilelaneIdentityOverrides", "tilelaneDismissedTips", "tilelaneTranslucent", "tilelaneSuperStart", "reducedMotion"];
     for (let index = 0; index < keys.length; index++) {
         const key = keys[index];
         if (source[key] === undefined)

@@ -20,7 +20,12 @@ The settings are `bar.tilelaneSuperStart` and `bar.tilelaneTranslucent` in
 
 ## Layout
 
-Start, the workspace switcher, pins, and tasks have fixed positions.
+Drag a workspace number before a task group to move the group. A line
+shows where it will land. Drop outside the task area to cancel. Tilelane
+stores the order in `bar.tilelaneWorkspaceOrder` by monitor name in
+`shell.json`. Remove that setting to restore numeric order on all monitors.
+
+The task area follows Start, the workspace switcher and pinned apps.
 Configured status widgets appear to their right. The clock comes last when
 enabled.
 

@@ -32,6 +32,44 @@ Item {
     }
     readonly property real taskWidthCap: BarGeometry.taskWidthCap(preferredWidths, taskArea.width, taskRow.spacing, px(105))
     property Item pendingReveal: null
+    signal groupMoved(int source, int target)
+    property int draggedGroup: 0
+    property point dragPoint
+    readonly property bool draggingInside: draggedGroup > 0 && dragPoint.y >= 0 && dragPoint.y <= taskArea.height && dragPoint.x >= 0 && dragPoint.x <= taskArea.width
+    readonly property var drop: draggingInside ? dropAt(dragPoint.x - taskViewport.x + taskViewport.contentX) : null
+
+    // A group takes the target's slot. Mark its far edge when moving right
+    // and its near edge when moving left, even for multi-window groups.
+    function dropAt(x) {
+        let source = null;
+        let target = null;
+        let end = 0;
+        for (let i = 0; i < taskRepeater.count; i++) {
+            const item = taskRepeater.itemAt(i);
+            if (!item)
+                continue;
+            if (item.workspaceLabel && item.taskWorkspaceId === draggedGroup)
+                source = item;
+            if (item.workspaceLabel && (!target || item.x <= x))
+                target = item;
+            if (target && item.taskWorkspaceId === target.taskWorkspaceId)
+                end = item.x + item.width;
+        }
+        if (!source || !target || source === target)
+            return null;
+        return {
+            id: target.taskWorkspaceId,
+            x: source.x < target.x ? end : target.x
+        };
+    }
+
+    function finishDrag(commit) {
+        const source = draggedGroup;
+        const target = drop;
+        draggedGroup = 0;
+        if (commit && target)
+            groupMoved(source, target.id);
+    }
 
     function px(value) {
         return value * uiScale;
@@ -151,6 +189,14 @@ Item {
             }
             onWidthChanged: clampScroll()
 
+            Timer {
+                readonly property int direction: !root.draggingInside || !taskArea.overflowing ? 0 : root.dragPoint.x < taskViewport.x + root.px(16) && earlierTasksButton.enabled ? -1 : root.dragPoint.x > taskViewport.x + taskViewport.width - root.px(16) && moreTasksButton.enabled ? 1 : 0
+                running: direction !== 0
+                interval: 30
+                repeat: true
+                onTriggered: taskArea.scrollBy(direction * root.px(10))
+            }
+
             Flickable {
                 id: taskViewport
 
@@ -163,7 +209,7 @@ Item {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.HorizontalFlick
-                interactive: taskArea.overflowing
+                interactive: taskArea.overflowing && !root.draggedGroup
                 layer.enabled: taskArea.overflowing
                 layer.effect: MultiEffect {
                     maskEnabled: true
@@ -194,6 +240,7 @@ Item {
                             id: taskDelegate
 
                             required property string workspaceLabel
+                            required property int taskWorkspaceId
                             required property string address
                             required property string title
                             required property string appId
@@ -205,7 +252,7 @@ Item {
                             required property bool fullscreen
                             required property bool maximized
                             required property bool floating
-                            readonly property real preferredWidth: taskButton.implicitWidth
+                            readonly property real preferredWidth: Math.min(root.px(224), taskButton.implicitWidth + handle.width)
 
                             function openContextMenu() {
                                 return taskButton.openContextMenu();
@@ -213,12 +260,70 @@ Item {
 
                             width: Math.min(preferredWidth, root.taskWidthCap)
                             height: taskButton.implicitHeight
+                            opacity: root.draggedGroup && root.draggedGroup === taskWorkspaceId ? 0.55 : 1
+
+                            Rectangle {
+                                id: handle
+
+                                readonly property bool tooltipHovered: pointer.containsMouse && !pointer.pressed
+                                visible: taskDelegate.workspaceLabel !== ""
+                                width: visible ? root.px(26) : 0
+                                height: parent.height
+                                radius: root.px(4)
+                                color: pointer.containsMouse || pointer.pressed ? Commons.Style.selectedAccentFill : "transparent"
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: "Workspace " + taskDelegate.workspaceLabel
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: taskDelegate.workspaceLabel
+                                    textFormat: Text.PlainText
+                                    color: pointer.containsMouse || pointer.pressed ? Commons.Color.accent : Commons.Color.bar.text
+                                    font.family: Commons.Style.font.family
+                                    font.pixelSize: Commons.Style.font.body
+                                    font.weight: Font.Medium
+                                }
+
+                                MouseArea {
+                                    id: pointer
+
+                                    property real pressX
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    preventStealing: true
+                                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                    onEntered: if (root.bar)
+                                        root.bar.showTooltip(handle, "Drag to reorder workspace groups", 550)
+                                    onExited: if (root.bar)
+                                        root.bar.hideTooltip(handle)
+                                    onPressed: function (event) {
+                                        if (root.bar)
+                                            root.bar.hideTooltip(handle);
+                                        taskViewport.cancelFlick();
+                                        pressX = mapToItem(taskArea, event.x, event.y).x;
+                                    }
+                                    onPositionChanged: function (event) {
+                                        if (!pressed)
+                                            return;
+                                        root.dragPoint = mapToItem(taskArea, event.x, event.y);
+                                        if (!root.draggedGroup && Math.abs(root.dragPoint.x - pressX) >= Qt.styleHints.startDragDistance)
+                                            root.draggedGroup = taskDelegate.taskWorkspaceId;
+                                    }
+                                    onReleased: function (event) {
+                                        root.dragPoint = mapToItem(taskArea, event.x, event.y);
+                                        root.finishDrag(true);
+                                    }
+                                    onCanceled: root.finishDrag(false)
+                                    Component.onDestruction: if (pressed)
+                                        root.finishDrag(false)
+                                }
+                            }
 
                             TaskButton {
                                 id: taskButton
 
                                 anchors.fill: parent
-                                workspaceLabel: taskDelegate.workspaceLabel
+                                anchors.leftMargin: handle.width
                                 windowAddress: taskDelegate.address
                                 title: taskDelegate.title
                                 appId: taskDelegate.appId
@@ -240,6 +345,15 @@ Item {
                         }
                     }
                 }
+            }
+
+            Rectangle {
+                visible: !!root.drop
+                x: root.drop ? Math.max(taskViewport.x, Math.min(taskViewport.x + taskViewport.width - width, taskViewport.x + root.drop.x - taskViewport.contentX - width / 2)) : 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.px(2)
+                height: root.buttonHeight
+                color: Commons.Color.accent
             }
 
             Rectangle {

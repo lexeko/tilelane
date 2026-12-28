@@ -975,6 +975,7 @@ Item {
             applicationCatalog: applicationCatalog
             applicationRevision: applicationCatalog.revision
             minimizedOrigins: globalActions.fallbackOrigins
+            workspaceOrder: tilelaneSettings.values.tilelaneWorkspaceOrder[screenWindows.monitorName] || []
         }
 
         MouseArea {
@@ -1015,7 +1016,6 @@ Item {
             anchors.bottom: parent.bottom
             leftHitPadding: Math.round(5 * root.barScale)
             bottomHitPadding: Math.max(0, (barWindow.height - visualHeight) / 2)
-            compact: rightStatus.compact
             artwork: branding.artwork
             bar: root
             menuOpen: startMenu.open
@@ -1064,6 +1064,15 @@ Item {
             anchors.rightMargin: root.sectionGap
             sectionGap: root.sectionGap
             model: tasks.model
+            onGroupMoved: function (source, target) {
+                const screen = screenWindows.monitorName;
+                const order = tasks.orderAfterDrop(source, target);
+                if (!screen || !order)
+                    return;
+                const orders = Object.assign({}, tilelaneSettings.values.tilelaneWorkspaceOrder);
+                orders[screen] = order;
+                tilelaneSettings.setValue("tilelaneWorkspaceOrder", orders);
+            }
             actions: globalActions
             applicationCatalog: applicationCatalog
             pinnedApplications: taskbarPinnedApplications

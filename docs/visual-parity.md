@@ -11,7 +11,7 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | Part             | Current design                                                                           |
 | ---------------- | ---------------------------------------------------------------------------------------- |
 | Bar              | Bottom edge, base height 44                                                              |
-| Start            | Visible height 36, width fits its contents, click area reaches left and bottom edges     |
+| Start            | 20-pixel logo in a 40 by 36 button, click area reaches left and bottom edges             |
 | Workspace button | 32 by 32 control, 20 by 20 numbered icon, taskbar body font for the number               |
 | Pinned apps      | Fixed row outside the task viewport                                                      |
 | Running tasks    | Visible height 36, 4-pixel gaps, one button per window                                   |
@@ -25,7 +25,7 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | App grid         | Up to 3 columns and 4 visible rows. Default tiles are 117 by 98 with 36-pixel icons      |
 | Places           | 34-pixel rows with a 12-pixel gap before bookmarks                                       |
 
-Start shows the logo alone below a scaled width of 900. Search stays above the
+Start shows the logo in the theme accent color. Search stays above the
 app grid and matches its width. Narrow screens show fewer columns. Short
 screens can use 28-pixel icons. App names wrap to two lines.
 Places has its own heading and scrolls separately.
@@ -41,9 +41,9 @@ Workspace blades use opaque fills. The shared body font sizes task labels,
 the workspace number, and clock text.
 
 The taskbar is semi-transparent by default. Double-clicking unused space
-toggles its opacity. Start stays opaque. Tasks follow workspace number, then
-window opening order within each group. When tasks span workspaces, each group
-starts with its monitor-local number.
+toggles its opacity. Start stays opaque. Each task group starts with a
+26-pixel drag handle showing the workspace number for that monitor.
+Dragging dims the group and marks the drop position in the theme accent color.
 
 ## Omarchy styling
 

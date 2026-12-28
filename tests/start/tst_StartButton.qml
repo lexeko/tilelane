@@ -62,7 +62,6 @@ TestCase {
         mouseMove(testCase, 200, 60);
         fakeBar.shownHint = "";
         fakeBar.hintTarget = null;
-        button.compact = false;
         button.menuOpen = false;
         button.contextMenuOpen = false;
         leftClicks = 0;
@@ -73,8 +72,6 @@ TestCase {
     function test_logoKeepsThemeAccentWhenClosedAndOpen() {
         const logo = findChild(button, "startLogo");
         verify(logo);
-        compare(logo.logoColor, Commons.Color.accent);
-        button.compact = true;
         compare(logo.logoColor, Commons.Color.accent);
         button.menuOpen = true;
         compare(logo.logoColor, Commons.Color.accent);
@@ -97,19 +94,17 @@ TestCase {
         verify(!button.activeFocus);
     }
 
-    function test_compactStartReclaimsSpaceAndKeepsScreenEdgeTarget() {
-        const fullWidth = button.width;
-        button.compact = true;
+    function test_iconOnlyStartKeepsScreenEdgeTarget() {
         tryCompare(button, "width", 45);
         mouseMove(button, 0, button.height - 1);
         verify(button.tooltipHovered);
-        verify(fullWidth > button.width);
         mouseClick(button, 0, button.height - 1, Qt.LeftButton);
         compare(leftClicks, 1);
         mouseClick(button, 0, button.height - 1, Qt.RightButton);
         compare(rightClicks, 1);
-        button.compact = false;
-        tryCompare(button, "width", fullWidth);
+        button.uiScale = 2;
+        compare(button.width, 85);
+        button.uiScale = 1;
     }
 
     function test_forwardedPressHandlesBothButtonsAndRejectsMiddle() {

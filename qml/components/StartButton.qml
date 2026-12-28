@@ -11,8 +11,6 @@ Item {
 
     property var artwork: null
     property var bar: null
-    property bool compact: false
-    property string label: "Start"
     property bool menuOpen: false
     property bool contextMenuOpen: false
     property real uiScale: 1
@@ -27,7 +25,7 @@ Item {
         return value * uiScale;
     }
 
-    implicitWidth: content.implicitWidth + horizontalPadding * 2 + leftHitPadding
+    implicitWidth: logo.width + horizontalPadding * 2 + leftHitPadding
     implicitHeight: visualHeight + bottomHitPadding
     activeFocusOnTab: true
 
@@ -77,33 +75,15 @@ Item {
         }
     }
 
-    Row {
-        id: content
+    BrandingLogo {
+        id: logo
 
-        anchors.fill: buttonSurface
-        anchors.leftMargin: root.horizontalPadding
-        anchors.rightMargin: root.horizontalPadding
-        spacing: root.px(7)
-
-        BrandingLogo {
-            objectName: "startLogo"
-            width: root.px(20)
-            height: width
-            anchors.verticalCenter: parent.verticalCenter
-            artwork: root.artwork
-            logoColor: Commons.Color.accent
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !root.compact
-            text: root.label
-            textFormat: Text.PlainText
-            color: root.textColor
-            font.family: Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.subtitle
-            font.weight: Font.Medium
-        }
+        objectName: "startLogo"
+        anchors.centerIn: buttonSurface
+        width: root.px(20)
+        height: width
+        artwork: root.artwork
+        logoColor: Commons.Color.accent
     }
 
     MouseArea {

@@ -5,9 +5,10 @@
 - Browse apps in a three-column Start grid. Type to filter apps and clear
   the search with ×. Places stays visible on the right.
 - Find Omarchy menu, status indicators and System at the bottom of Start.
-- See where each workspace begins in the task list. A short line marks
-  minimized windows and a dot marks windows that need attention.
-- Keep more room for tasks on narrow screens with a logo-only Start button.
+- Drag a workspace number to reorder its tasks as a group. Tilelane saves
+  the order for each monitor.
+- A short line marks minimized windows. A dot marks windows that need attention.
+- Start shows only the logo in your theme’s accent color.
 - Show a steady highlight while a pinned app opens.
 
 ## 0.5.3

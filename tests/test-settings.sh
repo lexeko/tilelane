@@ -61,6 +61,10 @@ printf '%s\n' '{"id":6,"key":"tilelaneSuperStart","value":true}' >"$test_dir/act
 await_state '.actionId == 6 and .actionResult and .values.tilelaneSuperStart' 'enable Super key Start binding'
 printf '%s\n' '{"id":7,"key":"id","value":"other.bar"}' >"$test_dir/action.json"
 await_state '.actionId == 7 and (.actionResult | not) and .writes == 6' 'reject unrelated setting'
+printf '%s\n' '{"id":8,"key":"tilelaneWorkspaceOrder","value":{"DP-1":[3,1,2],"eDP-1":[12,11]}}' >"$test_dir/action.json"
+await_state '.actionId == 8 and .actionResult and .writes == 7' 'save workspace orders by monitor'
+printf '%s\n' '{"id":9,"key":"tilelaneWorkspaceOrder","value":{"DP-1":[0]}}' >"$test_dir/action.json"
+await_state '.actionId == 9 and (.actionResult | not) and .writes == 7' 'reject invalid workspace IDs'
 cmp "$test_dir/legacy.json" "$test_dir/legacy-original.json"
 jq -e '.bar.layout.right[0].format == "HH:mm" and .idle.lock == 600 and .plugins[0].value == 42 and .bar.tilelaneIdentityOverrides.terminal == "editor" and .bar.tilelaneTranslucent == false and .bar.tilelaneSuperStart == true' "$test_dir/shell.json" >/dev/null
 stop_shell
@@ -70,6 +74,7 @@ printf 'invalid old settings\n' >"$test_dir/legacy.json"
 start_shell
 await_state '.loaded and .writes == 0 and .error == "" and (.values.reducedMotion | not) and (.values.tilelaneTranslucent | not) and .values.tilelaneSuperStart and .pins == ["browser"] and .startPins == ["files"]' 'restart ignores legacy file'
 edit_config '.bar.tilelanePins = ["external"] | .bar.reducedMotion = true | .bar.tilelaneTranslucent = true | .bar.tilelaneSuperStart = false'
+await_state '.values.tilelaneWorkspaceOrder == {"DP-1":[3,1,2],"eDP-1":[12,11]}' 'restore workspace orders after restart'
 await_state '.pins == ["external"] and .values.reducedMotion and .values.tilelaneTranslucent and (.values.tilelaneSuperStart | not) and .writes == 0' 'external settings reload'
 edit_config '.bar.tilelanePins = "invalid"'
 await_state '.pins == [] and .startPins == ["files"] and .values.reducedMotion and (.error | contains("tilelanePins")) and .writes == 0' 'invalid field preserves other settings and disk data'

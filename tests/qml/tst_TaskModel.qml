@@ -106,6 +106,7 @@ TestCase {
     }
 
     function init() {
+        tasks.workspaceOrder = [];
         windows.clear();
         catalog.iconName = "application";
         windows.append(windowRecord("0xa", 1));
@@ -210,7 +211,7 @@ TestCase {
         function labels() {
             return [0, 1, 2].map(index => tasks.model.get(index).workspaceLabel);
         }
-        compare(labels(), ["", "", ""]);
+        compare(labels(), ["1", "", ""]);
         windows.set(0, {
             workspaceId: 11
         });
@@ -232,9 +233,42 @@ TestCase {
             workspaceId: 20
         });
         tasks.sourceRevision++;
-        compare(labels(), ["", "", ""]);
+        compare(labels(), ["10", "", ""]);
         compare(added.count, 0);
         compare(removed.count, 0);
+    }
+
+    function test_dropMovesGroupsAndKeepsWindowIdentity() {
+        windows.append(windowRecord("0xd", 4, 2));
+        windows.append(windowRecord("0xe", 5, 3));
+        tasks.sourceRevision++;
+        const first = buttons.itemAt(0);
+        added.clear();
+        removed.clear();
+        tasks.workspaceOrder = tasks.orderAfterDrop(1, 3);
+        compare(addresses(), "0xd,0xe,0xa,0xb,0xc");
+        compare(buttons.itemAt(2), first);
+        compare(tasks.model.get(2).workspaceLabel, "1");
+        compare(tasks.model.get(3).workspaceLabel, "");
+        windows.set(1, {
+            active: true,
+            title: "changed"
+        });
+        tasks.sourceRevision++;
+        compare(addresses(), "0xd,0xe,0xa,0xb,0xc");
+        tasks.workspaceOrder = tasks.orderAfterDrop(3, 2);
+        compare(addresses(), "0xe,0xd,0xa,0xb,0xc");
+        compare(added.count, 0);
+        compare(removed.count, 0);
+        compare(tasks.orderAfterDrop(3, 3), null);
+        compare(tasks.orderAfterDrop(3, 9), null);
+        windows.remove(3);
+        tasks.sourceRevision++;
+        compare(addresses(), "0xe,0xa,0xb,0xc");
+        windows.append(windowRecord("0xf", 6, 2));
+        windows.append(windowRecord("0xg", 7, 4));
+        tasks.sourceRevision++;
+        compare(addresses(), "0xe,0xf,0xa,0xb,0xc,0xg");
     }
 
     function test_minimizedOriginRestoresWorkspaceGroup() {

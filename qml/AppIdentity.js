@@ -224,7 +224,10 @@ function identity(entry, record) {
     };
 }
 
-function taskRecords(records, identityFor) {
+function taskRecords(records, identityFor, workspaceOrder) {
+    var ranks = {};
+    for (var position = 0; workspaceOrder && position < workspaceOrder.length; position++)
+        ranks[workspaceOrder[position]] = position + 1;
     var result = [];
     for (var index = 0; index < records.length; index++) {
         var record = records[index];
@@ -249,6 +252,10 @@ function taskRecords(records, identityFor) {
     result.sort(function (first, second) {
         var firstWorkspace = first.taskWorkspaceId > 0 ? first.taskWorkspaceId : 2147483648;
         var secondWorkspace = second.taskWorkspaceId > 0 ? second.taskWorkspaceId : 2147483648;
+        var firstRank = ranks[firstWorkspace] || Infinity;
+        var secondRank = ranks[secondWorkspace] || Infinity;
+        if (firstRank !== secondRank)
+            return firstRank - secondRank;
         return firstWorkspace - secondWorkspace || first.orderKey - second.orderKey || first.address.localeCompare(second.address);
     });
     return result;
