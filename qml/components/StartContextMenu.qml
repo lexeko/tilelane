@@ -134,7 +134,7 @@ Ui.KeyboardPanel {
                     readonly property bool checked: root.checkedFor(modelData.action)
 
                     width: menuColumn.width
-                    height: Commons.Style.space(40)
+                    height: Commons.Style.space(36)
                     radius: Commons.Style.space(4)
                     color: rowPointer.containsMouse || root.currentIndex === index ? Commons.Color.menu.selectedBackground : "transparent"
 
@@ -142,6 +142,10 @@ Ui.KeyboardPanel {
                     Accessible.name: String(modelData.label || "")
                     Accessible.checked: checked
                     Accessible.onPressAction: root.toggleItem(modelData)
+
+                    MenuCursor {
+                        visible: root.currentIndex === menuRow.index
+                    }
 
                     Rectangle {
                         id: checkbox
@@ -225,7 +229,7 @@ Ui.KeyboardPanel {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.versionLabel
                     textFormat: Text.PlainText
-                    color: Commons.Util.alpha(Commons.Color.menu.text, 0.6)
+                    color: Commons.Util.alpha(Commons.Color.menu.text, 0.78)
                     font.family: Commons.Style.font.menuFamily
                     font.pixelSize: Commons.Style.font.bodySmall
                     elide: Text.ElideRight

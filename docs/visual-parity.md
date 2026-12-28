@@ -1,7 +1,7 @@
 # Appearance and visual references
 
-Use this guide when changing Tilelane's appearance. The project preview shows
-the current design. The older measurements below cover only their recorded scenes.
+Use this guide when changing Tilelane's appearance. The project preview and
+earlier measurements describe the versions shown.
 
 ## Current layout
 
@@ -12,7 +12,7 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | ---------------- | ---------------------------------------------------------------------------------------- |
 | Bar              | Bottom edge, base height 44                                                              |
 | Start            | Visible height 36, width fits its contents, click area reaches left and bottom edges     |
-| Workspace button | 32 by 32 control, 18 by 18 numbered icon, taskbar body font for the number               |
+| Workspace button | 32 by 32 control, 22 by 22 numbered icon, taskbar body font for the number               |
 | Pinned apps      | Fixed row outside the task viewport                                                      |
 | Running tasks    | Visible height 36, 4-pixel gaps, one button per window                                   |
 | Section gaps     | 12 pixels between Start, workspace, task lane, and right group                           |
@@ -21,8 +21,12 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | Task fade        | Up to 24 pixels at each overflowing viewport edge                                        |
 | Tray slots       | 24 by 32, with a bottom-edge click extension                                             |
 | Clock            | Visible height 36, minimum width 76, underline matches the text width                    |
-| Start card       | At most 736 by 648, constrained to the screen                                            |
-| Start rows       | App rows 42, place rows 38, app icons 28                                                 |
+| Start card       | At most 640 by 588, constrained to the screen                                            |
+| Start rows       | App and place rows 36, app icons 24                                                      |
+
+Start shows the logo alone below a scaled width of 900. The menu keeps search
+above the results. Apps and Places scroll separately. The footer shows shortcuts
+when they fit. Hover over either action to see its configured shortcut.
 
 Tray and status icons share Omarchy's painted icon size (12 logical pixels by
 default), inside its icon canvas (16 by default). Theme sizing and Tilelane's
@@ -34,7 +38,8 @@ the workspace number, and clock text.
 
 The taskbar is semi-transparent by default. Double-clicking unused space
 toggles its opacity. Start stays opaque. Tasks follow workspace number, then
-window opening order within each group.
+window opening order within each group. When tasks span workspaces, each group
+starts with its monitor-local number.
 
 ## Omarchy styling
 
@@ -43,16 +48,18 @@ Colors and fonts come from `qs.Commons` roles. Start uses
 Omarchy's panel styling. Small controls and menu rows keep their local radii.
 
 Dividers use Omarchy's hairline size and a faint menu-text color.
-Open tray controls and the clock use an underline. Task buttons also use an
-underline for active or open-menu state. Keyboard focus remains visible.
+Open tray controls and the clock use an underline. Task buttons also use a
+long underline for the active window or an open menu. A short line marks a
+minimized window. A dot marks an urgent window. A vertical mark shows the
+keyboard selection in app lists and context menus.
 
 The clickable area can be larger than the visible frame. Extending clicks to
 the screen edge does not stretch the icon, text, or underline.
 
 ## Project preview
 
-[The project preview](../preview.webp) shows the full desktop with Tilelane's
-taskbar and Start menu open. It is a compressed WebP at 2000 × 1125 pixels.
+[The project preview](../preview.webp) shows the earlier taskbar and Start menu
+on the desktop. It is a compressed WebP at 2000 × 1125 pixels.
 
 ## Earlier visual checks
 

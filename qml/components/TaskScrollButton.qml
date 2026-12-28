@@ -24,7 +24,9 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     radius: px(4)
-    color: pointer.containsMouse && enabled ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : "transparent"
+    border.width: activeFocus ? Math.max(1, Math.round(px(1))) : 0
+    border.color: Commons.Color.accent
+    color: (activeFocus || pointer.containsMouse) && enabled ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : "transparent"
     opacity: enabled ? 1 : 0.3
     activeFocusOnTab: enabled
 

@@ -9,6 +9,7 @@ import qs.Commons as Commons
 Rectangle {
     id: root
 
+    property string workspaceLabel: ""
     property string windowAddress: ""
     property string appId: "Application"
     property string desktopId: ""
@@ -32,7 +33,7 @@ Rectangle {
     readonly property string visualState: TaskLogic.visualState(pointer.pressed, activeFocus, pointer.containsMouse || contextMenu.open, launching, urgent, windowActive, minimized)
     readonly property bool tooltipHovered: pointer.containsMouse
     readonly property string hintText: HintLogic.task(displayTitle)
-    readonly property real leftPadding: px(7)
+    readonly property real leftPadding: px(7) + groupLabel.width
     readonly property real iconSize: px(20)
     readonly property real titleGap: px(7)
     readonly property real rightPadding: px(8)
@@ -89,12 +90,6 @@ Rectangle {
             bar.unregisterClickTarget(root);
     }
 
-    Behavior on color {
-        ColorAnimation {
-            duration: root.bar && typeof root.bar.motionDuration === "function" ? root.bar.motionDuration(160) : 160
-        }
-    }
-
     Rectangle {
         anchors.fill: parent
         radius: root.radius
@@ -106,22 +101,29 @@ Rectangle {
         radius: root.radius
         color: Commons.Util.alpha(Commons.Color.urgent, 0.12)
         visible: root.launching
+    }
 
-        SequentialAnimation on opacity {
-            running: root.launching && root.visible && !(root.bar && root.bar.reducedMotion === true)
-            loops: Animation.Infinite
+    Text {
+        id: groupLabel
+        visible: root.workspaceLabel !== ""
+        width: root.workspaceLabel !== "" ? root.px(21) : 0
+        anchors.left: parent.left
+        anchors.leftMargin: root.px(3)
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.workspaceLabel
+        textFormat: Text.PlainText
+        color: Commons.Color.bar.text
+        horizontalAlignment: Text.AlignHCenter
+        font.family: Commons.Style.font.family
+        font.pixelSize: Commons.Style.font.bodySmall
+        font.weight: Font.Bold
 
-            NumberAnimation {
-                to: 0.35
-                duration: 900
-                easing.type: Easing.InOutSine
-            }
-
-            NumberAnimation {
-                to: 1
-                duration: 900
-                easing.type: Easing.InOutSine
-            }
+        Rectangle {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Commons.Style.spacing.hairline
+            height: root.px(16)
+            color: Commons.Util.alpha(Commons.Color.bar.text, 0.32)
         }
     }
 
@@ -146,7 +148,7 @@ Rectangle {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             retainWhileLoading: true
-            opacity: root.minimized ? 0.55 : 1
+            opacity: root.minimized ? 0.7 : 1
         }
 
         Text {
@@ -178,7 +180,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: height / 2 - baselineOffset + titleMetrics.capitalHeight / 2
         color: Commons.Color.bar.text
-        opacity: root.minimized ? 0.58 : root.windowActive ? 1 : 0.86
+        opacity: root.minimized ? 0.8 : 1
         text: root.displayTitle
         textFormat: Text.PlainText
         elide: Text.ElideRight
@@ -187,14 +189,14 @@ Rectangle {
     }
 
     Rectangle {
-        visible: root.windowActive || contextMenu.open
-        height: root.px(2)
-        color: Commons.Color.accent
-        anchors.left: parent.left
-        anchors.right: parent.right
+        readonly property bool fullLine: root.windowActive || contextMenu.open
+        visible: fullLine || root.minimized || root.urgent
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.leftMargin: root.px(5)
-        anchors.rightMargin: root.px(5)
+        width: fullLine ? parent.width - root.px(10) : root.px(root.urgent ? 5 : 14)
+        height: root.px(root.urgent && !fullLine ? 5 : 2)
+        radius: height / 2
+        color: root.urgent ? Commons.Color.urgent : fullLine ? Commons.Color.accent : Commons.Color.bar.text
     }
 
     TaskContextMenu {

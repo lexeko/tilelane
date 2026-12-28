@@ -63,6 +63,7 @@ ShellRoot {
                     tasks.setProperty(i, "title", values[i]);
                 } else {
                     tasks.append({
+                        workspaceLabel: "",
                         address: "0x" + (i + 1),
                         title: values[i],
                         appId: "test",
@@ -77,6 +78,9 @@ ShellRoot {
                     });
                 }
             }
+        }
+        function group(index: int, label: string): void {
+            tasks.setProperty(index, "workspaceLabel", label);
         }
         function state(): string {
             return JSON.stringify(lane.sizingState());

@@ -65,7 +65,7 @@ Rectangle {
     width: px(32)
     height: px(32)
     radius: px(4)
-    color: pointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || contextMenu.open || activeFocus ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : "transparent"
+    color: pointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || contextMenu.open || activeFocus ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : launching ? Commons.Style.selectedAccentFill : "transparent"
     border.color: Commons.Color.accent
     border.width: activeFocus ? Math.max(1, Math.round(px(1))) : 0
     opacity: entry ? 1 : 0.58
@@ -109,30 +109,6 @@ Rectangle {
         font.pixelSize: Commons.Style.font.body
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: root.radius
-        color: Commons.Util.alpha(Commons.Color.accent, 0.18)
-        visible: root.launching
-
-        SequentialAnimation on opacity {
-            running: root.launching && !(root.bar && root.bar.reducedMotion === true)
-            loops: Animation.Infinite
-
-            NumberAnimation {
-                to: 0.4
-                duration: 1100
-                easing.type: Easing.InOutSine
-            }
-
-            NumberAnimation {
-                to: 1
-                duration: 1100
-                easing.type: Easing.InOutSine
-            }
-        }
-    }
-
     Timer {
         id: launchFeedback
 
@@ -141,7 +117,7 @@ Rectangle {
     }
 
     Rectangle {
-        visible: contextMenu.open
+        visible: contextMenu.open || root.launching
         width: Math.max(root.px(10), Math.round(parent.width * 0.55))
         height: root.px(2)
         radius: height / 2

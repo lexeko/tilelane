@@ -198,7 +198,8 @@ Item {
     }
 
     function motionDuration(duration) {
-        return BarGeometry.motionDuration(duration, reducedMotion);
+        const nativeDuration = typeof Commons.Style.duration === "function" ? Commons.Style.duration(duration) : duration;
+        return BarGeometry.motionDuration(nativeDuration, reducedMotion);
     }
 
     function setCenterHoverRevealSuppressed(value) {
@@ -1014,6 +1015,7 @@ Item {
             anchors.bottom: parent.bottom
             leftHitPadding: Math.round(5 * root.barScale)
             bottomHitPadding: Math.max(0, (barWindow.height - visualHeight) / 2)
+            compact: rightStatus.compact
             artwork: branding.artwork
             bar: root
             menuOpen: startMenu.open

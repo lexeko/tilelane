@@ -31,7 +31,7 @@ TestCase {
         text: placeRow.modelData.name
         textFormat: Text.PlainText
         font.family: Commons.Style.font.menuFamily
-        font.pixelSize: Commons.Style.font.body
+        font.pixelSize: Commons.Style.font.subtitle
         visible: false
     }
 

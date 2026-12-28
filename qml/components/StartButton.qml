@@ -11,6 +11,7 @@ Item {
 
     property var artwork: null
     property var bar: null
+    property bool compact: false
     property string label: "Start"
     property bool menuOpen: false
     property bool contextMenuOpen: false
@@ -65,7 +66,7 @@ Item {
         border.width: root.activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
 
         Rectangle {
-            visible: root.contextMenuOpen
+            visible: root.menuOpen || root.contextMenuOpen
             height: root.px(2)
             color: Commons.Color.accent
             anchors.left: parent.left
@@ -89,11 +90,12 @@ Item {
             height: width
             anchors.verticalCenter: parent.verticalCenter
             artwork: root.artwork
-            logoColor: root.textColor
+            logoColor: Commons.Color.accent
         }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !root.compact
             text: root.label
             textFormat: Text.PlainText
             color: root.textColor

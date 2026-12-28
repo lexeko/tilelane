@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import qs.Commons as Commons
 import "../BarGeometry.js" as BarGeometry
 
 Item {
@@ -80,6 +81,15 @@ Item {
     }
 
     clip: true
+
+    Rectangle {
+        visible: laneRow.spacing > 0
+        x: Math.round(pinRow.width + laneRow.spacing / 2)
+        anchors.verticalCenter: parent.verticalCenter
+        width: Commons.Style.spacing.hairline
+        height: root.px(20)
+        color: Commons.Util.alpha(Commons.Color.bar.text, 0.28)
+    }
 
     Row {
         id: laneRow
@@ -183,6 +193,7 @@ Item {
                         Item {
                             id: taskDelegate
 
+                            required property string workspaceLabel
                             required property string address
                             required property string title
                             required property string appId
@@ -207,6 +218,7 @@ Item {
                                 id: taskButton
 
                                 anchors.fill: parent
+                                workspaceLabel: taskDelegate.workspaceLabel
                                 windowAddress: taskDelegate.address
                                 title: taskDelegate.title
                                 appId: taskDelegate.appId

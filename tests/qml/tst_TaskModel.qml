@@ -206,6 +206,37 @@ TestCase {
         compare(added.count, 0);
     }
 
+    function test_onlyFirstTaskOfEachGroupShowsLocalNumber() {
+        function labels() {
+            return [0, 1, 2].map(index => tasks.model.get(index).workspaceLabel);
+        }
+        compare(labels(), ["", "", ""]);
+        windows.set(0, {
+            workspaceId: 11
+        });
+        windows.set(1, {
+            workspaceId: 11
+        });
+        windows.set(2, {
+            workspaceId: 20
+        });
+        tasks.sourceRevision++;
+        compare(labels(), ["1", "", "10"]);
+        windows.set(0, {
+            workspaceId: 20
+        });
+        tasks.sourceRevision++;
+        compare(addresses(), "0xb,0xa,0xc");
+        compare(labels(), ["1", "10", ""]);
+        windows.set(1, {
+            workspaceId: 20
+        });
+        tasks.sourceRevision++;
+        compare(labels(), ["", "", ""]);
+        compare(added.count, 0);
+        compare(removed.count, 0);
+    }
+
     function test_minimizedOriginRestoresWorkspaceGroup() {
         windows.set(0, {
             workspaceId: -1,

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../AppIdentity.js" as AppIdentity
+import "../WorkspaceLogic.js" as WorkspaceLogic
 
 Item {
     id: root
@@ -43,10 +44,14 @@ Item {
             records.push(recordAt(index));
         const taskRecords = AppIdentity.taskRecords(records, record => applicationCatalog.identityFor(record));
 
+        const grouped = taskRecords.length > 1 && taskRecords[0].taskWorkspaceId !== taskRecords[taskRecords.length - 1].taskWorkspaceId;
+
         // Move existing delegates as workspaces change, preserving the lane's
         // scroll position and each window's button identity.
         for (let taskIndex = 0; taskIndex < taskRecords.length; taskIndex++) {
             const task = taskRecords[taskIndex];
+            const firstInGroup = taskIndex === 0 || taskRecords[taskIndex - 1].taskWorkspaceId !== task.taskWorkspaceId;
+            task.workspaceLabel = grouped && firstInGroup ? WorkspaceLogic.label(task.taskWorkspaceId) : "";
             let currentIndex = taskIndex;
             while (currentIndex < tasks.count && tasks.get(currentIndex).address !== task.address)
                 currentIndex++;

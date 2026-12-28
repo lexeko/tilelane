@@ -17,7 +17,7 @@ for (const file of [path.join(root, 'Bar.qml'), ...qmlFiles(path.join(root, 'qml
   const source = fs.readFileSync(file, 'utf8');
   // Formatted QML closes each object at its opening indentation. TextMetrics
   // and TextInput are deliberately excluded.
-  const found = [...source.matchAll(/^([ \t]*)(?:contentItem: )?Text \{\n.*?^\1\}/gms)];
+  const found = [...source.matchAll(/^([ \t]*)(?:(?:contentItem|component \w+): )?Text \{\n.*?^\1\}/gms)];
   assert.equal(found.length, [...source.matchAll(/\bText\s*\{/g)].length,
     `Unrecognized Text declaration: ${file}`);
   blocks.push(...found.map(match => ({ file, text: match[0] })));
@@ -30,7 +30,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tilelane-plain-text-'));
 try {
   fs.copyFileSync(path.join(root, 'qml/PlacesLogic.js'), path.join(work, 'PlacesLogic.js'));
   fs.writeFileSync(path.join(work, 'Commons.js'), '.pragma library\nvar Color = {menu: {text: "white"}};\n'
-    + 'var Style = {font: {menuFamily: "sans-serif", body: 14}};\n');
+    + 'var Style = {font: {menuFamily: "sans-serif", body: 13, subtitle: 14}};\n');
   const fixture = fs.readFileSync(path.join(__dirname, 'fixtures/bookmark-text.qml.in'), 'utf8');
   const indent = bookmark[0].text.match(/^[ \t]*/)[0];
   const label = bookmark[0].text.split('\n').map(line => line.startsWith(indent) ? line.slice(indent.length) : line).join('\n');

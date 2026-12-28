@@ -263,6 +263,11 @@ Ui.KeyboardPanel {
                     color: Commons.Util.alpha(Commons.Color.menu.text, 0.2)
                 }
 
+                MenuCursor {
+                    uiScale: root.uiScale
+                    visible: !row.modelData.isSeparator && row.modelData.enabled && list.currentIndex === row.index
+                }
+
                 Text {
                     visible: !row.modelData.isSeparator
                     anchors.verticalCenter: parent.verticalCenter

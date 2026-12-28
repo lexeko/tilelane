@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Search above the app list in a smaller Start menu. Clear the search with
+  the × button. Find Omarchy menu and System together at the bottom.
+- See where each workspace begins in the task list. A short line marks
+  minimized windows and a dot marks windows that need attention.
+- Keep more room for tasks on narrow screens with a logo-only Start button.
+- Show a steady highlight while a pinned app opens.
+
 ## 0.5.3
 
 - Support Omarchy 4.6 alongside Omarchy 4.5.

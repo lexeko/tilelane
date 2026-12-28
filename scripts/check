@@ -182,7 +182,7 @@ check_places_policy() {
   local menu="$repo_dir/qml/components/StartMenu.qml"
   local model="$repo_dir/qml/models/PlacesModel.qml"
   local logic="$repo_dir/qml/PlacesLogic.js"
-  if ! rg -q 'placeRowHeight: px\(38\)' "$menu"; then
+  if ! rg -q 'appRowHeight: px\(36\)' "$menu" || ! rg -q 'placeRowHeight: appRowHeight' "$menu"; then
     printf 'Start menu Places rows do not use the compact height\n' >&2
     return 1
   fi

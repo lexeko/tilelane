@@ -83,6 +83,14 @@ Item {
     assert(shortWidth > 42 && shortWidth < 80);
     assert(!roomy.overflow);
     assert(roomy.tasks.every(t => t.width === t.preferred));
+    // A workspace number participates in natural width without moving the cap.
+    await ipc('group', 0, '10');
+    const numbered = await waitFor(s => s.tasks[0].width > shortWidth);
+    assert.equal(numbered.tasks[0].width, shortWidth + 21);
+    assert.equal(numbered.tasks[1].width, roomy.tasks[1].width);
+    assert(!numbered.overflow);
+    await ipc('group', 0, '');
+    await waitFor(s => s.tasks[0].width === shortWidth);
     await configure(500, ['~', 'Short', long, long]);
     const compact = await waitFor(s => s.tasks[2].width > 105 && s.tasks[2].width < 224);
     assert(!compact.overflow);

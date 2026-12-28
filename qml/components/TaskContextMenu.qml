@@ -240,7 +240,7 @@ Ui.KeyboardPanel {
                     readonly property bool available: modelData.available === true
 
                     width: menuColumn.width
-                    height: Commons.Style.space(modelData.divider ? 9 : 40)
+                    height: Commons.Style.space(modelData.divider ? 9 : 36)
                     radius: Commons.Style.space(4)
                     color: !modelData.divider && available && (rowPointer.containsMouse || root.currentIndex === index) ? Commons.Color.menu.selectedBackground : "transparent"
                     opacity: modelData.divider || available ? 1 : 0.42
@@ -261,6 +261,10 @@ Ui.KeyboardPanel {
                         color: Commons.Util.alpha(Commons.Color.menu.text, 0.2)
                     }
 
+                    MenuCursor {
+                        visible: menuRow.available && root.currentIndex === menuRow.index
+                    }
+
                     Text {
                         id: actionGlyph
 
@@ -271,7 +275,7 @@ Ui.KeyboardPanel {
                         anchors.verticalCenter: parent.verticalCenter
                         text: String(menuRow.modelData.glyph || "")
                         textFormat: Text.PlainText
-                        color: Commons.Color.menu.text
+                        color: menuRow.modelData.action === "close" ? Commons.Color.urgent : Commons.Color.menu.text
                         horizontalAlignment: Text.AlignHCenter
                         font.family: Commons.Style.font.family
                         font.pixelSize: Commons.Style.font.body
@@ -282,7 +286,7 @@ Ui.KeyboardPanel {
                         anchors.left: actionGlyph.right
                         anchors.right: shortcutLabel.left
                         anchors.leftMargin: Commons.Style.space(8)
-                        anchors.rightMargin: Commons.Style.space(24)
+                        anchors.rightMargin: Commons.Style.space(12)
                         anchors.verticalCenter: parent.verticalCenter
                         text: String(menuRow.modelData.label || "")
                         color: Commons.Color.menu.text
@@ -295,14 +299,17 @@ Ui.KeyboardPanel {
                     Text {
                         id: shortcutLabel
 
+                        width: Math.min(implicitWidth, parent.width * 0.48)
+                        elide: Text.ElideMiddle
+
                         anchors.right: parent.right
                         anchors.rightMargin: Commons.Style.space(8)
                         anchors.verticalCenter: parent.verticalCenter
                         text: String(menuRow.modelData.shortcut || "")
                         textFormat: Text.PlainText
-                        color: Commons.Util.alpha(Commons.Color.menu.text, 0.62)
+                        color: Commons.Util.alpha(Commons.Color.menu.text, 0.78)
                         font.family: Commons.Style.font.menuFamily
-                        font.pixelSize: Commons.Style.font.caption
+                        font.pixelSize: Commons.Style.font.bodySmall
                     }
 
                     MouseArea {

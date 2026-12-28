@@ -65,8 +65,8 @@ ShellRoot {
             Image {
                 required property var modelData
                 source: catalog.iconSource(modelData.icon)
-                sourceSize.width: 28
-                sourceSize.height: 28
+                sourceSize.width: 24
+                sourceSize.height: 24
                 asynchronous: true
             }
         }
