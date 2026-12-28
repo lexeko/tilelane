@@ -33,13 +33,13 @@ PanelWindow {
     property int lastSearchMs: 0
     readonly property int placeCount: placesModel.places.length
     readonly property int pinnedPlaceCount: placesModel.pinnedPlaces.length
-    readonly property real outerInset: px(menuWidth < px(500) ? 10 : 16)
-    readonly property real paneGap: px(menuWidth < px(500) ? 16 : 32)
-    readonly property real rightColumnWidth: Math.max(0, Math.round((menuWidth - 2 * outerInset - paneGap) * 0.36))
-    readonly property real appRowHeight: px(36)
-    readonly property real placeRowHeight: appRowHeight
-    readonly property real placeGroupGap: px(16)
-    readonly property real footerHeight: appRowHeight
+    readonly property real outerInset: px(menuWidth < px(500) ? 10 : 14)
+    readonly property real paneGap: px(menuWidth < px(500) ? 12 : 24)
+    readonly property real rightColumnWidth: Math.max(0, Math.round((menuWidth - 2 * outerInset - paneGap) * 0.32))
+    readonly property real tileHeight: px(98)
+    readonly property real placeRowHeight: px(34)
+    readonly property real placeGroupGap: px(12)
+    readonly property real footerHeight: px(36)
     readonly property real rowRadius: Math.min(px(4), Commons.Style.cornerRadius)
     readonly property real trayIconSize: px(20) * 0.67
     readonly property int indicatorSlotCount: indicatorHost.count
@@ -53,9 +53,9 @@ PanelWindow {
         settings.alwaysShow = true;
         return settings;
     }
-    readonly property real menuWidth: Math.min(px(640), screen ? screen.width - px(24) : px(640))
-    // Leave room for twelve complete rows at the default size.
-    readonly property real preferredMenuHeight: 2 * outerInset + header.height + panes.anchors.topMargin + 12 * appRowHeight + panes.anchors.bottomMargin + footerHeight
+    readonly property real menuWidth: Math.min(px(568), screen ? screen.width - px(24) : px(568))
+    // Leave room for four complete rows at the default size.
+    readonly property real preferredMenuHeight: 2 * outerInset + header.height + panes.anchors.topMargin + 4 * tileHeight + panes.anchors.bottomMargin + footerHeight
     readonly property real menuHeight: Math.min(preferredMenuHeight, screen ? screen.height - barHeight - px(24) : preferredMenuHeight)
 
     PluginTranslations {
@@ -79,17 +79,17 @@ PanelWindow {
         const started = Date.now();
         results = StartLogic.pinnedFirst(applicationCatalog.search(search.text), openingPinnedIds);
         lastSearchMs = Date.now() - started;
-        appList.currentIndex = results.length ? 0 : -1;
+        appGrid.currentIndex = results.length ? 0 : -1;
         if (results.length)
             Qt.callLater(function () {
-                appList.positionViewAtIndex(0, ListView.Contain);
+                appGrid.positionViewAtIndex(0, GridView.Contain);
             });
     }
 
-    function moveSelection(offset) {
-        appList.currentIndex = StartLogic.movedIndex(appList.currentIndex, offset, results.length);
-        if (appList.currentIndex >= 0)
-            appList.positionViewAtIndex(appList.currentIndex, ListView.Contain);
+    function moveSelection(horizontal, vertical) {
+        appGrid.currentIndex = StartLogic.gridIndex(appGrid.currentIndex, horizontal, vertical, appGrid.columns, results.length);
+        if (appGrid.currentIndex >= 0)
+            appGrid.positionViewAtIndex(appGrid.currentIndex, GridView.Contain);
     }
 
     function launch(entry, floating) {
@@ -103,8 +103,8 @@ PanelWindow {
     }
 
     function launchSelection(floating) {
-        if (appList.currentIndex >= 0 && appList.currentIndex < results.length)
-            launch(results[appList.currentIndex], floating === true);
+        if (appGrid.currentIndex >= 0 && appGrid.currentIndex < results.length)
+            launch(results[appGrid.currentIndex], floating === true);
     }
 
     function togglePin(entry) {
@@ -376,17 +376,6 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: root.outerInset
 
-            Rectangle {
-                readonly property real inset: Math.round(root.outerInset / 2)
-
-                x: -inset
-                y: -inset
-                width: appList.width + 2 * inset
-                height: panes.y + panes.height + 2 * inset
-                color: Commons.Util.alpha(Commons.Color.menu.text, 0.035)
-                radius: Commons.Style.cornerRadius
-            }
-
             Item {
                 id: header
                 width: parent.width
@@ -396,7 +385,7 @@ PanelWindow {
                     id: search
 
                     // Search filters applications only. Keep its edges tied to that list.
-                    width: appList.width
+                    width: appGrid.width
                     height: parent.height
                     leftPadding: root.px(44)
                     rightPadding: clearSearch.visible ? clearSearch.width + root.px(10) + (matchCount.visible ? matchCount.width + root.px(8) : 0) : root.px(10)
@@ -410,7 +399,7 @@ PanelWindow {
                     selectByMouse: true
                     activeFocusOnTab: true
                     Accessible.name: strings.t("start.search")
-                    Accessible.description: "Type to search, use Up and Down to select, Enter to launch, and Ctrl+Space to pin or unpin"
+                    Accessible.description: "Type to search, use the arrow keys to select, Enter to launch, and Ctrl+Space to pin or unpin"
 
                     background: Item {
                         Rectangle {
@@ -482,14 +471,16 @@ PanelWindow {
                         root.rebuild()
                     Keys.onPressed: function (event) {
                         if (event.key === Qt.Key_Up)
-                            root.moveSelection(-1);
+                            root.moveSelection(0, -1);
                         else if (event.key === Qt.Key_Down)
-                            root.moveSelection(1);
+                            root.moveSelection(0, 1);
+                        else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && event.modifiers === Qt.NoModifier && !search.selectedText && search.cursorPosition === search.length)
+                            root.moveSelection(event.key === Qt.Key_Left ? -1 : 1, 0);
                         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                             root.launchSelection((event.modifiers & Qt.ControlModifier) !== 0);
                         else if (event.key === Qt.Key_Space && event.modifiers === Qt.ControlModifier) {
-                            if (appList.currentIndex >= 0 && appList.currentIndex < root.results.length)
-                                root.togglePin(root.results[appList.currentIndex]);
+                            if (appGrid.currentIndex >= 0 && appGrid.currentIndex < root.results.length)
+                                root.togglePin(root.results[appGrid.currentIndex]);
                         } else
                             return;
                         event.accepted = true;
@@ -517,12 +508,19 @@ PanelWindow {
                 anchors.top: header.bottom
                 anchors.topMargin: root.px(12)
                 anchors.bottom: footer.top
-                anchors.bottomMargin: root.px(20)
+                anchors.bottomMargin: root.px(14)
                 width: parent.width
                 spacing: root.paneGap
 
-                ListView {
-                    id: appList
+                GridView {
+                    id: appGrid
+
+                    readonly property int columns: Math.max(1, Math.min(3, Math.floor(width / root.px(96))))
+                    readonly property int rows: Math.max(1, Math.min(4, Math.floor(height / root.px(82))))
+                    readonly property bool compact: cellHeight < root.px(94)
+                    cellWidth: Math.max(1, Math.floor(width / columns))
+                    cellHeight: Math.max(root.px(82), height / rows)
+                    snapMode: GridView.SnapToRow
 
                     width: Math.max(0, parent.width - root.rightColumnWidth - parent.spacing)
                     height: Math.max(0, parent.height)
@@ -541,17 +539,16 @@ PanelWindow {
                         focusPolicy: Qt.NoFocus
                     }
 
-                    delegate: Rectangle {
-                        id: appRow
+                    delegate: Item {
+                        id: appTile
 
                         required property var modelData
                         required property int index
-                        readonly property bool selected: appList.currentIndex === index && search.activeFocus
+                        readonly property bool selected: appGrid.currentIndex === index && search.activeFocus
                         readonly property bool pinned: root.pinnedApplications.isPinned(modelData.id)
 
-                        width: ListView.view.width
-                        height: root.appRowHeight
-                        color: "transparent"
+                        width: appGrid.cellWidth
+                        height: appGrid.cellHeight
 
                         Accessible.role: Accessible.Button
                         Accessible.selected: selected
@@ -561,64 +558,57 @@ PanelWindow {
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.topMargin: root.px(1)
-                            anchors.bottomMargin: root.px(1)
+                            anchors.margins: root.px(3)
                             radius: root.rowRadius
-                            color: appRow.selected || rowHover.hovered ? Commons.Color.menu.selectedBackground : "transparent"
+                            color: appTile.selected || tileHover.hovered ? Commons.Color.menu.selectedBackground : "transparent"
                         }
 
                         HoverHandler {
-                            id: rowHover
+                            id: tileHover
 
                             enabled: root.open && root.hoverReady
                         }
 
-                        Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: root.px(12)
-                            anchors.rightMargin: pinButton.width + root.px(16)
-                            spacing: root.px(10)
+                        Image {
+                            id: appIcon
 
-                            Item {
-                                id: appImageBox
-                                width: root.px(22)
-                                height: width
-                                anchors.verticalCenter: parent.verticalCenter
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: root.px(appGrid.compact ? 8 : 13)
+                            width: root.px(appGrid.compact ? 28 : 36)
+                            height: width
+                            source: root.applicationCatalog.iconSource(appTile.modelData.icon)
+                            sourceSize.width: width * Screen.devicePixelRatio
+                            sourceSize.height: height * Screen.devicePixelRatio
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                        }
 
-                                Image {
-                                    id: appIcon
+                        Text {
+                            anchors.centerIn: appIcon
+                            visible: appIcon.status === Image.Null || appIcon.status === Image.Error
+                            text: String(appTile.modelData.name || "?").slice(0, 1).toUpperCase()
+                            textFormat: Text.PlainText
+                            color: Commons.Color.menu.text
+                            font.family: Commons.Style.font.menuFamily
+                            font.pixelSize: Commons.Style.font.display
+                        }
 
-                                    anchors.fill: parent
-                                    source: root.applicationCatalog.iconSource(appRow.modelData.icon)
-                                    sourceSize.width: width * Screen.devicePixelRatio
-                                    sourceSize.height: height * Screen.devicePixelRatio
-                                    fillMode: Image.PreserveAspectFit
-                                    asynchronous: true
-                                    retainWhileLoading: true
-                                }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    visible: appIcon.status === Image.Null || appIcon.status === Image.Error
-                                    text: String(appRow.modelData.name || "?").slice(0, 1).toUpperCase()
-                                    textFormat: Text.PlainText
-                                    color: Commons.Color.menu.text
-                                    font.family: Commons.Style.font.menuFamily
-                                    font.pixelSize: Commons.Style.font.title
-                                }
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(0, parent.width - appImageBox.width - parent.spacing)
-                                text: appRow.modelData.name
-                                textFormat: Text.PlainText
-                                color: appRow.selected ? Commons.Color.menu.selectedText : Commons.Color.menu.text
-                                font.weight: appRow.selected ? Font.DemiBold : Font.Normal
-                                font.family: Commons.Style.font.menuFamily
-                                font.pixelSize: Commons.Style.font.title
-                                elide: Text.ElideRight
-                            }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: appIcon.bottom
+                            anchors.topMargin: root.px(appGrid.compact ? 4 : 8)
+                            width: Math.max(0, parent.width - root.px(8))
+                            height: Math.max(0, parent.height - y - root.px(4))
+                            horizontalAlignment: Text.AlignHCenter
+                            text: appTile.modelData.name
+                            textFormat: Text.PlainText
+                            color: appTile.selected ? Commons.Color.menu.selectedText : Commons.Color.menu.text
+                            font.weight: appTile.selected ? Font.DemiBold : Font.Normal
+                            font.family: Commons.Style.font.menuFamily
+                            font.pixelSize: Commons.Style.font.subtitle
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
 
                         MouseArea {
@@ -630,7 +620,7 @@ PanelWindow {
                             hoverEnabled: root.open && root.hoverReady
                             cursorShape: Qt.PointingHandCursor
                             onEntered: {
-                                appList.currentIndex = appRow.index;
+                                appGrid.currentIndex = appTile.index;
                             }
                             onPressed: function (event) {
                                 controlOnPress = event.button === Qt.LeftButton && (event.modifiers & Qt.ControlModifier) !== 0;
@@ -639,26 +629,26 @@ PanelWindow {
                             onClicked: function (event) {
                                 const modifiers = controlOnPress || (event.modifiers & Qt.ControlModifier) !== 0 ? Qt.ControlModifier : Qt.NoModifier;
                                 controlOnPress = false;
-                                root.launchFromPointer(appRow.modelData, modifiers);
+                                root.launchFromPointer(appTile.modelData, modifiers);
                             }
                         }
 
                         ToolButton {
                             id: pinButton
 
-                            readonly property string actionName: appRow.pinned ? "Unpin " + appRow.modelData.name + " from Start" : "Pin " + appRow.modelData.name + " to Start"
+                            readonly property string actionName: appTile.pinned ? "Unpin " + appTile.modelData.name + " from Start" : "Pin " + appTile.modelData.name + " to Start"
                             readonly property bool tooltipHovered: hovered && opacity > 0
-                            readonly property string hintText: HintLogic.withShortcut(appRow.pinned ? "Unpin from Start" : "Pin to Start", HintLogic.displayShortcut("Ctrl+Space"))
+                            readonly property string hintText: HintLogic.withShortcut(appTile.pinned ? "Unpin from Start" : "Pin to Start", HintLogic.displayShortcut("Ctrl+Space"))
 
                             z: 2
                             anchors.right: parent.right
-                            anchors.rightMargin: root.px(8)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: root.px(32)
+                            anchors.top: parent.top
+                            anchors.margins: root.px(3)
+                            width: root.px(26)
                             height: width
                             focusPolicy: Qt.NoFocus
                             hoverEnabled: root.open && root.hoverReady
-                            opacity: appRow.pinned || rowHover.hovered || hovered || activeFocus ? 1 : 0
+                            opacity: appTile.pinned || tileHover.hovered || hovered || activeFocus ? 1 : 0
 
                             Accessible.name: actionName
                             Accessible.description: "Change Start menu pins"
@@ -666,8 +656,8 @@ PanelWindow {
                             Keys.onEnterPressed: clicked()
                             onClicked: {
                                 search.forceActiveFocus();
-                                appList.currentIndex = appRow.index;
-                                root.togglePin(appRow.modelData);
+                                appGrid.currentIndex = appTile.index;
+                                root.togglePin(appTile.modelData);
                             }
                             onTooltipHoveredChanged: {
                                 if (tooltipHovered)
@@ -677,14 +667,14 @@ PanelWindow {
                             }
 
                             contentItem: Text {
-                                text: appRow.pinned ? "\uDB81\uDC03" : "\uDB82\uDD31"
+                                text: appTile.pinned ? "\uDB81\uDC03" : "\uDB82\uDD31"
                                 textFormat: Text.PlainText
-                                color: appRow.pinned ? Commons.Color.accent : pinButton.hovered || pinButton.activeFocus ? Commons.Color.menu.text : Commons.Util.alpha(Commons.Color.menu.text, 0.66)
+                                color: appTile.pinned ? Commons.Color.accent : pinButton.hovered || pinButton.activeFocus ? Commons.Color.menu.text : Commons.Util.alpha(Commons.Color.menu.text, 0.66)
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                                 font.family: Commons.Style.font.family
-                                font.pixelSize: root.px(13)
-                                opacity: pinButton.hovered ? 1 : 0.78
+                                font.pixelSize: root.px(12)
+                                opacity: pinButton.hovered ? 1 : 0.8
                             }
 
                             background: Rectangle {

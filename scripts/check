@@ -156,7 +156,7 @@ check_omarchy_menu_entry_policy() {
     printf 'Start menu still exposes the low-value user-name heading\n' >&2
     return 1
   fi
-  if ! rg -Uq 'TextField \{\s+id: search[^{}]*width: appList\.width' "$start_menu"; then
+  if ! rg -Uq 'TextField \{\s+id: search[^{}]*width: appGrid\.width' "$start_menu"; then
     printf 'Start search must stay within the applications column\n' >&2
     return 1
   fi
@@ -186,8 +186,8 @@ check_places_policy() {
   local menu="$repo_dir/qml/components/StartMenu.qml"
   local model="$repo_dir/qml/models/PlacesModel.qml"
   local logic="$repo_dir/qml/PlacesLogic.js"
-  if ! rg -q 'appRowHeight: px\(36\)' "$menu" || ! rg -q 'placeRowHeight: appRowHeight' "$menu"; then
-    printf 'Start menu Places rows do not use the compact height\n' >&2
+  if ! rg -q 'tileHeight: px\(98\)' "$menu" || ! rg -q 'placeRowHeight: px\(34\)' "$menu"; then
+    printf 'Unexpected Start grid or Places row height\n' >&2
     return 1
   fi
   if ! rg -q 'PlacesLogic\.primaryPlaces' "$model" || ! rg -q '"name": "Trash"' "$logic" || ! rg -q '"uri": "trash:///"' "$logic" || ! rg -q '"iconName": "user-trash-symbolic"' "$logic"; then
@@ -221,7 +221,7 @@ check_pin_surface_independence() {
     printf 'Start pins do not lead the next opening in stored pin order\n' >&2
     return 1
   fi
-  if ! rg -Fq 'appRow.pinned ? "\uDB81\uDC03" : "\uDB82\uDD31"' "$start_menu" || ! rg -q 'appRow\.pinned \? Commons\.Color\.accent' "$start_menu"; then
+  if ! rg -Fq 'appTile.pinned ? "\uDB81\uDC03" : "\uDB82\uDD31"' "$start_menu" || ! rg -q 'appTile\.pinned \? Commons\.Color\.accent' "$start_menu"; then
     printf 'Start pin controls do not use the expected icons and accent color\n' >&2
     return 1
   fi
@@ -288,7 +288,7 @@ check_floating_launch_policy() {
     printf 'Application catalog is missing normal/floating launch separation\n' >&2
     return 1
   fi
-  if ! rg -q 'launchSelection\(\(event\.modifiers & Qt\.ControlModifier\) !== 0\)' "$start_menu" || ! rg -q 'launchFromPointer\(appRow\.modelData, modifiers\)' "$start_menu"; then
+  if ! rg -q 'launchSelection\(\(event\.modifiers & Qt\.ControlModifier\) !== 0\)' "$start_menu" || ! rg -q 'launchFromPointer\(appTile\.modelData, modifiers\)' "$start_menu"; then
     printf 'Start applications are missing Ctrl+Click or Ctrl+Enter floating launch\n' >&2
     return 1
   fi
@@ -337,8 +337,8 @@ check_bar_hint_policy() {
     printf 'Start indicators are missing state-aware hints\n' >&2
     return 1
   fi
-  if rg -q 'HintLogic\.startApplication|startHint\.showFor\(appRow|startHint\.hideFor\(appRow' "$repo_dir/qml/components/StartMenu.qml" "$repo_dir/qml/HintLogic.js"; then
-    printf 'Start application rows contain unwanted hover hints\n' >&2
+  if rg -q 'HintLogic\.startApplication|startHint\.showFor\(appTile|startHint\.hideFor\(appTile' "$repo_dir/qml/components/StartMenu.qml" "$repo_dir/qml/HintLogic.js"; then
+    printf 'Start application tiles contain unwanted hover hints\n' >&2
     return 1
   fi
   if ! rg -q 'hintText: root\.bar \? root\.bar\.shortcut\("System menu"\) : ""' "$repo_dir/qml/components/StartMenu.qml" || rg -q 'HintLogic\.withShortcut\("System"' "$repo_dir/qml/components/StartMenu.qml"; then

@@ -116,8 +116,17 @@ function pinnedFirst(entries, pinnedIds) {
     return result;
 }
 
-function movedIndex(current, offset, count) {
+function gridIndex(current, horizontal, vertical, columns, count) {
     if (count <= 0)
         return -1;
-    return Math.max(0, Math.min(count - 1, (current < 0 ? 0 : current) + offset));
+    const index = Math.max(0, Math.min(current, count - 1));
+    if (vertical === 0)
+        return Math.max(0, Math.min(index + horizontal, count - 1));
+
+    // Keep the column at the top and bottom. A short final row ends at its last tile.
+    const rowStart = index - index % columns;
+    const nextRow = rowStart + vertical * columns;
+    if (nextRow < 0 || nextRow >= count)
+        return index;
+    return Math.min(nextRow + index % columns, count - 1);
 }

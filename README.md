@@ -30,8 +30,9 @@ For an installation without Git, see [manual installation](docs/recovery.md#manu
 
 ## Use
 
-- Open Start and type to search. Use the arrow keys to select an app, Enter to
-  launch it, or Ctrl+Space to pin or unpin it. Tab moves to Places.
+- Open Start and type to filter the app grid. Use the arrow keys to select
+  an app, Enter to launch it, or Ctrl+Space to pin or unpin it. Tab moves
+  to Places. You can also click the pin in the top-right corner of an app.
 - On narrow screens, the logo alone opens Start.
 - Start pins and taskbar pins are independent. Right-click a taskbar pin to
   reorder it.

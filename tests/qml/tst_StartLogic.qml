@@ -65,11 +65,22 @@ TestCase {
         compare(index[0].id, "org.example.Browser.desktop");
     }
 
-    function test_keyboardSelectionIsClamped() {
-        compare(StartLogic.movedIndex(-1, 1, 4), 1);
-        compare(StartLogic.movedIndex(3, 1, 4), 3);
-        compare(StartLogic.movedIndex(0, -1, 4), 0);
-        compare(StartLogic.movedIndex(0, 1, 0), -1);
+    function test_gridArrowsFollowRowsAndColumns() {
+        compare(StartLogic.gridIndex(2, 1, 0, 3, 8), 3);
+        compare(StartLogic.gridIndex(3, -1, 0, 3, 8), 2);
+        compare(StartLogic.gridIndex(1, 0, 1, 3, 8), 4);
+        compare(StartLogic.gridIndex(4, 0, -1, 3, 8), 1);
+        compare(StartLogic.gridIndex(5, 0, 1, 3, 8), 7);
+        compare(StartLogic.gridIndex(1, 0, 1, 2, 8), 3);
+        compare(StartLogic.gridIndex(1, 0, 1, 1, 8), 2);
+    }
+
+    function test_gridSelectionStaysInBounds() {
+        compare(StartLogic.gridIndex(0, -1, 0, 3, 8), 0);
+        compare(StartLogic.gridIndex(7, 1, 0, 3, 8), 7);
+        compare(StartLogic.gridIndex(2, 0, -1, 3, 8), 2);
+        compare(StartLogic.gridIndex(6, 0, 1, 3, 8), 6);
+        compare(StartLogic.gridIndex(-1, 0, 1, 3, 0), -1);
     }
 
     function test_malformedAndMissingEntryFieldsUseSafeFallbacks() {

@@ -21,11 +21,14 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | Task fade        | Up to 24 pixels at each overflowing viewport edge                                        |
 | Tray slots       | 24 by 32, with a bottom-edge click extension                                             |
 | Clock            | Visible height 36, minimum width 76, underline matches the text width                    |
-| Start card       | At most 640 by 572, constrained to the screen                                            |
-| Start rows       | App and place rows 36, app icons 22                                                      |
+| Start card       | At most 568 by 522, constrained to the screen                                            |
+| App grid         | Up to 3 columns and 4 visible rows. Default tiles are 117 by 98 with 36-pixel icons      |
+| Places           | 34-pixel rows with a 12-pixel gap before bookmarks                                       |
 
 Start shows the logo alone below a scaled width of 900. Search stays above the
-app list and matches its width. Places has its own heading and scrolls separately.
+app grid and matches its width. Narrow screens show fewer columns. Short
+screens can use 28-pixel icons. App names wrap to two lines.
+Places has its own heading and scrolls separately.
 The footer groups the status indicators beside System. Hover over Omarchy menu
 or System to see its configured shortcut.
 
@@ -48,8 +51,8 @@ Colors and fonts come from `qs.Commons` roles. Start uses
 `Commons.Style.cornerRadius` for its outer card. Native menu containers follow
 Omarchy's panel styling. Start rows follow the desktop corner radius up to 4 pixels.
 
-A subtle background tint groups search with the app list. An underline shows
-when search has focus. Spacing separates Places and the footer.
+An underline shows when search has focus. Spacing separates the grid,
+Places and the footer.
 Open tray controls and the clock use an underline. Task buttons also use a
 long underline for the active window or an open menu. A short line marks a
 minimized window. A dot marks an urgent window. The selected app uses the theme’s
