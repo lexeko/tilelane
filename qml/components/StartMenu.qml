@@ -376,6 +376,19 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: root.outerInset
 
+            Rectangle {
+                readonly property real inset: Math.round(root.outerInset / 2)
+
+                x: -inset
+                y: -inset
+                width: appList.width + 2 * inset
+                height: panes.y + panes.height + 2 * inset
+                color: "transparent"
+                radius: Commons.Style.cornerRadius
+                border.width: Commons.Style.spacing.hairline
+                border.color: Commons.Util.alpha(Commons.Color.menu.text, 0.12)
+            }
+
             Item {
                 id: header
                 width: parent.width
@@ -407,7 +420,7 @@ PanelWindow {
                             width: parent.width
                             height: Commons.Style.spacing.hairline
                             visible: search.activeFocus
-                            color: Commons.Util.alpha(Commons.Color.accent, 0.65)
+                            color: Commons.Util.alpha(Commons.Color.accent, 0.42)
                         }
                     }
 
