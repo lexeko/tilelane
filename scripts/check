@@ -156,6 +156,10 @@ check_omarchy_menu_entry_policy() {
     printf 'Start menu still exposes the low-value user-name heading\n' >&2
     return 1
   fi
+  if ! rg -Uq 'TextField \{\s+id: search[^{}]*width: appList\.width' "$start_menu"; then
+    printf 'Start search must stay within the applications column\n' >&2
+    return 1
+  fi
   if ! rg -q 'text: "Omarchy menu"' "$start_menu" || ! rg -q 'bar\.openOmarchyMenu\("root"\)' "$start_menu"; then
     printf 'Start menu is missing its explicit Omarchy menu action\n' >&2
     return 1
@@ -330,7 +334,7 @@ check_bar_hint_policy() {
     return 1
   fi
   if ! rg -q 'function indicatorHintFor\(index\)' "$repo_dir/qml/components/StartMenu.qml" || ! rg -q 'startHint\.showFor\(indicatorFrame, indicatorFrame\.hintText, 500\)' "$repo_dir/qml/components/StartMenu.qml"; then
-    printf 'Start-header indicators are missing state-aware hints\n' >&2
+    printf 'Start indicators are missing state-aware hints\n' >&2
     return 1
   fi
   if rg -q 'HintLogic\.startApplication|startHint\.showFor\(appRow|startHint\.hideFor\(appRow' "$repo_dir/qml/components/StartMenu.qml" "$repo_dir/qml/HintLogic.js"; then

@@ -33,13 +33,14 @@ PanelWindow {
     property int lastSearchMs: 0
     readonly property int placeCount: placesModel.places.length
     readonly property int pinnedPlaceCount: placesModel.pinnedPlaces.length
-    readonly property real outerInset: px(menuWidth < px(500) ? 10 : 14)
-    readonly property real paneGap: px(menuWidth < px(500) ? 12 : 20)
-    readonly property real rightColumnWidth: Math.min(px(210), Math.round((menuWidth - 2 * outerInset - paneGap) * 0.36))
+    readonly property real outerInset: px(menuWidth < px(500) ? 10 : 16)
+    readonly property real paneGap: px(menuWidth < px(500) ? 16 : 32)
+    readonly property real rightColumnWidth: Math.max(0, Math.round((menuWidth - 2 * outerInset - paneGap) * 0.36))
     readonly property real appRowHeight: px(36)
     readonly property real placeRowHeight: appRowHeight
-    readonly property real placeDividerHeight: px(14)
+    readonly property real placeDividerHeight: px(16)
     readonly property real footerHeight: appRowHeight
+    readonly property real rowRadius: Math.min(px(4), Commons.Style.cornerRadius)
     readonly property color dividerColor: Commons.Util.alpha(Commons.Color.menu.text, 0.18)
     readonly property real trayIconSize: px(20) * 0.67
     readonly property int indicatorSlotCount: indicatorHost.count
@@ -55,7 +56,7 @@ PanelWindow {
     }
     readonly property real menuWidth: Math.min(px(640), screen ? screen.width - px(24) : px(640))
     // Leave room for twelve complete rows at the default size.
-    readonly property real preferredMenuHeight: 2 * outerInset + header.height + panes.anchors.topMargin + appHeading.height + 12 * appRowHeight + panes.anchors.bottomMargin + footerHeight
+    readonly property real preferredMenuHeight: 2 * outerInset + header.height + panes.anchors.topMargin + 12 * appRowHeight + panes.anchors.bottomMargin + footerHeight
     readonly property real menuHeight: Math.min(preferredMenuHeight, screen ? screen.height - barHeight - px(24) : preferredMenuHeight)
 
     PluginTranslations {
@@ -351,7 +352,7 @@ PanelWindow {
         radius: Commons.Style.cornerRadius
         color: Commons.Color.menu.background
         border.color: Commons.Color.menu.border
-        border.width: Math.max(1, Math.round(root.px(2)))
+        border.width: Math.max(1, Math.round(root.px(1)))
         opacity: root.reveal
 
         MouseArea {
@@ -380,14 +381,16 @@ PanelWindow {
                 id: header
                 width: parent.width
                 height: root.px(40)
+
                 TextField {
                     id: search
 
-                    width: Math.max(0, parent.width - (indicatorStrip.width > 0 ? indicatorStrip.width + root.paneGap : 0))
+                    // Search filters applications only. Keep its edges tied to that list.
+                    width: appList.width
                     height: parent.height
-                    leftPadding: root.px(38)
-                    rightPadding: clearSearch.visible ? clearSearch.width + root.px(6) : root.px(10)
-                    placeholderText: "Search applications…"
+                    leftPadding: root.px(44)
+                    rightPadding: clearSearch.visible ? clearSearch.width + root.px(10) + (matchCount.visible ? matchCount.width + root.px(8) : 0) : root.px(10)
+                    placeholderText: strings.t("start.search")
                     color: Commons.Color.menu.text
                     placeholderTextColor: Commons.Util.alpha(Commons.Color.menu.text, 0.78)
                     selectionColor: Commons.Style.selectionFill
@@ -396,19 +399,21 @@ PanelWindow {
                     font.pixelSize: Commons.Style.font.title
                     selectByMouse: true
                     activeFocusOnTab: true
-                    Accessible.name: "Search applications"
+                    Accessible.name: strings.t("start.search")
                     Accessible.description: "Type to search, use Up and Down to select, Enter to launch, and Ctrl+Space to pin or unpin"
 
-                    background: Rectangle {
-                        color: Commons.Util.alpha(Commons.Color.menu.text, 0.045)
-                        radius: root.px(4)
-                        border.color: search.activeFocus ? Commons.Color.accent : Commons.Util.alpha(Commons.Color.menu.text, 0.14)
-                        border.width: Math.max(1, Math.round(root.px(1)))
+                    background: Item {
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: Commons.Style.spacing.hairline
+                            color: search.activeFocus ? Commons.Util.alpha(Commons.Color.accent, 0.65) : root.dividerColor
+                        }
                     }
 
                     Text {
                         anchors.left: parent.left
-                        width: root.px(38)
+                        width: root.px(44)
                         height: parent.height
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -416,7 +421,20 @@ PanelWindow {
                         textFormat: Text.PlainText
                         color: search.activeFocus ? Commons.Color.accent : Commons.Color.menu.text
                         font.family: Commons.Style.font.family
-                        font.pixelSize: root.px(18)
+                        font.pixelSize: root.px(17)
+                    }
+
+                    Text {
+                        id: matchCount
+
+                        anchors.right: clearSearch.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: search.text.trim().length > 0 && implicitWidth + root.px(186) <= search.width
+                        text: root.results.length === 1 ? strings.t("start.oneResult") : strings.t("start.results").arg(root.results.length)
+                        textFormat: Text.PlainText
+                        color: Commons.Util.alpha(Commons.Color.menu.text, 0.74)
+                        font.family: Commons.Style.font.menuFamily
+                        font.pixelSize: Commons.Style.font.bodySmall
                     }
 
                     ToolButton {
@@ -444,7 +462,7 @@ PanelWindow {
                             font.pixelSize: Commons.Style.font.heading
                         }
                         background: Rectangle {
-                            radius: root.px(4)
+                            radius: root.rowRadius
                             color: clearSearch.hovered || clearSearch.down ? Commons.Color.menu.selectedBackground : "transparent"
                         }
                     }
@@ -467,16 +485,451 @@ PanelWindow {
                     }
                 }
 
+                Text {
+                    anchors.right: parent.right
+                    width: root.rightColumnWidth
+                    height: parent.height
+                    leftPadding: root.px(12)
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    text: strings.t("start.places")
+                    textFormat: Text.PlainText
+                    color: Commons.Color.menu.text
+                    font.family: Commons.Style.font.menuFamily
+                    font.pixelSize: Commons.Style.font.subtitle
+                    font.weight: Font.DemiBold
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    width: root.rightColumnWidth
+                    height: Commons.Style.spacing.hairline
+                    color: root.dividerColor
+                }
+            }
+
+            Row {
+                id: panes
+                anchors.top: header.bottom
+                anchors.topMargin: root.px(12)
+                anchors.bottom: footer.top
+                anchors.bottomMargin: root.px(20)
+                width: parent.width
+                spacing: root.paneGap
+
+                ListView {
+                    id: appList
+
+                    width: Math.max(0, parent.width - root.rightColumnWidth - parent.spacing)
+                    height: Math.max(0, parent.height)
+                    activeFocusOnTab: false
+                    clip: true
+                    model: root.results
+                    boundsBehavior: Flickable.StopAtBounds
+                    keyNavigationEnabled: false
+                    keyNavigationWraps: false
+
+                    Accessible.name: "Applications"
+                    Accessible.description: "Use the search box to select and launch applications"
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        focusPolicy: Qt.NoFocus
+                    }
+
+                    delegate: Rectangle {
+                        id: appRow
+
+                        required property var modelData
+                        required property int index
+                        readonly property bool selected: appList.currentIndex === index && search.activeFocus
+                        readonly property bool pinned: root.pinnedApplications.isPinned(modelData.id)
+
+                        width: ListView.view.width
+                        height: root.appRowHeight
+                        color: "transparent"
+
+                        Accessible.role: Accessible.Button
+                        Accessible.selected: selected
+                        Accessible.name: "Launch " + String(modelData.name || modelData.id || "application")
+                        Accessible.description: pinned ? "Application; pinned" : "Application"
+                        Accessible.onPressAction: root.launch(modelData)
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.topMargin: root.px(1)
+                            anchors.bottomMargin: root.px(1)
+                            radius: root.rowRadius
+                            color: appRow.selected || rowHover.hovered ? Commons.Color.menu.selectedBackground : "transparent"
+                        }
+
+                        HoverHandler {
+                            id: rowHover
+
+                            enabled: root.open && root.hoverReady
+                        }
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: root.px(12)
+                            anchors.rightMargin: pinButton.width + root.px(16)
+                            spacing: root.px(10)
+
+                            Item {
+                                id: appImageBox
+                                width: root.px(22)
+                                height: width
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Image {
+                                    id: appIcon
+
+                                    anchors.fill: parent
+                                    source: root.applicationCatalog.iconSource(appRow.modelData.icon)
+                                    sourceSize.width: width * Screen.devicePixelRatio
+                                    sourceSize.height: height * Screen.devicePixelRatio
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    retainWhileLoading: true
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: appIcon.status === Image.Null || appIcon.status === Image.Error
+                                    text: String(appRow.modelData.name || "?").slice(0, 1).toUpperCase()
+                                    textFormat: Text.PlainText
+                                    color: Commons.Color.menu.text
+                                    font.family: Commons.Style.font.menuFamily
+                                    font.pixelSize: Commons.Style.font.title
+                                }
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(0, parent.width - appImageBox.width - parent.spacing)
+                                text: appRow.modelData.name
+                                textFormat: Text.PlainText
+                                color: appRow.selected ? Commons.Color.menu.selectedText : Commons.Color.menu.text
+                                font.weight: appRow.selected ? Font.DemiBold : Font.Normal
+                                font.family: Commons.Style.font.menuFamily
+                                font.pixelSize: Commons.Style.font.title
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: appPointer
+
+                            property bool controlOnPress: false
+
+                            anchors.fill: parent
+                            hoverEnabled: root.open && root.hoverReady
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: {
+                                appList.currentIndex = appRow.index;
+                            }
+                            onPressed: function (event) {
+                                controlOnPress = event.button === Qt.LeftButton && (event.modifiers & Qt.ControlModifier) !== 0;
+                            }
+                            onCanceled: controlOnPress = false
+                            onClicked: function (event) {
+                                const modifiers = controlOnPress || (event.modifiers & Qt.ControlModifier) !== 0 ? Qt.ControlModifier : Qt.NoModifier;
+                                controlOnPress = false;
+                                root.launchFromPointer(appRow.modelData, modifiers);
+                            }
+                        }
+
+                        ToolButton {
+                            id: pinButton
+
+                            readonly property string actionName: appRow.pinned ? "Unpin " + appRow.modelData.name + " from Start" : "Pin " + appRow.modelData.name + " to Start"
+                            readonly property bool tooltipHovered: hovered && opacity > 0
+                            readonly property string hintText: HintLogic.withShortcut(appRow.pinned ? "Unpin from Start" : "Pin to Start", HintLogic.displayShortcut("Ctrl+Space"))
+
+                            z: 2
+                            anchors.right: parent.right
+                            anchors.rightMargin: root.px(8)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: root.px(32)
+                            height: width
+                            focusPolicy: Qt.NoFocus
+                            hoverEnabled: root.open && root.hoverReady
+                            opacity: appRow.pinned || rowHover.hovered || hovered || activeFocus ? 1 : 0
+
+                            Accessible.name: actionName
+                            Accessible.description: "Change Start menu pins"
+                            Keys.onReturnPressed: clicked()
+                            Keys.onEnterPressed: clicked()
+                            onClicked: {
+                                search.forceActiveFocus();
+                                appList.currentIndex = appRow.index;
+                                root.togglePin(appRow.modelData);
+                            }
+                            onTooltipHoveredChanged: {
+                                if (tooltipHovered)
+                                    startHint.showFor(pinButton, hintText, 550);
+                                else
+                                    startHint.hideFor(pinButton);
+                            }
+
+                            contentItem: Text {
+                                text: appRow.pinned ? "\uDB81\uDC03" : "\uDB82\uDD31"
+                                textFormat: Text.PlainText
+                                color: appRow.pinned ? Commons.Color.accent : pinButton.hovered || pinButton.activeFocus ? Commons.Color.menu.text : Commons.Util.alpha(Commons.Color.menu.text, 0.66)
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                font.family: Commons.Style.font.family
+                                font.pixelSize: root.px(13)
+                                opacity: pinButton.hovered ? 1 : 0.78
+                            }
+
+                            background: Rectangle {
+                                radius: root.rowRadius
+                                color: pinButton.down ? Commons.Style.pressedFillFor(Commons.Color.menu.text, Commons.Color.accent, Commons.Color.urgent) : pinButton.hovered || pinButton.activeFocus ? Commons.Color.menu.selectedBackground : "transparent"
+                                border.color: Commons.Color.accent
+                                border.width: pinButton.activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        visible: root.results.length === 0
+                        text: "No applications found"
+                        textFormat: Text.PlainText
+                        color: Commons.Util.alpha(Commons.Color.menu.text, 0.8)
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        font.family: Commons.Style.font.menuFamily
+                        font.pixelSize: Commons.Style.font.body
+                    }
+                }
+
+                ListView {
+                    id: placeList
+
+                    width: root.rightColumnWidth
+                    height: Math.max(0, parent.height)
+                    clip: true
+                    model: placesModel.places
+                    boundsBehavior: Flickable.StopAtBounds
+                    activeFocusOnTab: true
+
+                    Accessible.name: "Places"
+                    Accessible.description: "Folders and locations from Files; Ctrl+Click or Ctrl+Enter opens a floating window"
+
+                    onActiveFocusChanged: {
+                        if (activeFocus && (currentIndex < 0 || currentIndex >= placesModel.places.length || placesModel.places[currentIndex].divider === true)) {
+                            currentIndex = 0;
+                            positionViewAtIndex(0, ListView.Contain);
+                        }
+                    }
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        focusPolicy: Qt.NoFocus
+                    }
+
+                    delegate: Rectangle {
+                        id: placeRow
+
+                        required property var modelData
+                        required property int index
+
+                        width: ListView.view.width
+                        height: modelData.divider === true ? root.placeDividerHeight : root.placeRowHeight
+                        radius: root.rowRadius
+                        color: modelData.divider !== true && (placeMouse.containsMouse || placeList.activeFocus && placeList.currentIndex === index) ? Commons.Color.menu.selectedBackground : "transparent"
+                        border.color: placeList.activeFocus && placeList.currentIndex === index ? Commons.Color.accent : Commons.Color.menu.selectedBorder
+                        border.width: modelData.divider !== true && placeList.activeFocus && placeList.currentIndex === index ? Math.max(1, Math.round(root.px(1))) : 0
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.divider === true ? "" : "Open " + String(modelData.name || "place") + " in Files"
+                        Accessible.ignored: modelData.divider === true
+                        Accessible.onPressAction: root.openPlace(modelData.uri)
+
+                        Rectangle {
+                            visible: placeRow.modelData.divider === true
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: root.px(12)
+                            anchors.rightMargin: root.px(12)
+                            height: Commons.Style.spacing.hairline
+                            color: root.dividerColor
+                        }
+
+                        Row {
+                            visible: placeRow.modelData.divider !== true
+                            anchors.fill: parent
+                            anchors.leftMargin: root.px(12)
+                            anchors.rightMargin: root.px(10)
+                            spacing: root.px(10)
+
+                            ToolButton {
+                                id: placeIcon
+
+                                width: root.px(18)
+                                height: width
+                                anchors.verticalCenter: parent.verticalCenter
+                                padding: 0
+                                focusPolicy: Qt.NoFocus
+                                icon.name: String(placeRow.modelData.iconName || "folder-symbolic")
+                                icon.width: root.px(16)
+                                icon.height: root.px(16)
+                                icon.color: Commons.Color.menu.text
+                                background: null
+                            }
+
+                            Text {
+                                width: Math.max(0, parent.width - placeIcon.width - parent.spacing)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: String(placeRow.modelData.name || "")
+                                textFormat: Text.PlainText
+                                color: Commons.Color.menu.text
+                                font.family: Commons.Style.font.menuFamily
+                                font.pixelSize: Commons.Style.font.subtitle
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: placeMouse
+
+                            property bool controlOnPress: false
+
+                            anchors.fill: parent
+                            enabled: placeRow.modelData.divider !== true
+                            hoverEnabled: root.open && root.hoverReady && enabled
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onEntered: placeList.currentIndex = placeRow.index
+                            onPressed: function (event) {
+                                controlOnPress = (event.modifiers & Qt.ControlModifier) !== 0;
+                            }
+                            onCanceled: controlOnPress = false
+                            onClicked: function (event) {
+                                const modifiers = controlOnPress || (event.modifiers & Qt.ControlModifier) !== 0 ? Qt.ControlModifier : Qt.NoModifier;
+                                controlOnPress = false;
+                                placeList.forceActiveFocus();
+                                root.openPlace(placeRow.modelData.uri, modifiers, true);
+                            }
+                        }
+                    }
+
+                    Keys.onUpPressed: root.movePlaceSelection(-1)
+                    Keys.onDownPressed: root.movePlaceSelection(1)
+                    Keys.onReturnPressed: function (event) {
+                        if (currentIndex >= 0 && currentIndex < placesModel.places.length)
+                            root.openPlace(placesModel.places[currentIndex].uri, event.modifiers, false);
+                    }
+                    Keys.onEnterPressed: function (event) {
+                        if (currentIndex >= 0 && currentIndex < placesModel.places.length)
+                            root.openPlace(placesModel.places[currentIndex].uri, event.modifiers, false);
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.top: header.top
+                anchors.bottom: panes.bottom
+                x: Math.round(appList.width + root.paneGap / 2)
+                width: Commons.Style.spacing.hairline
+                color: root.dividerColor
+            }
+
+            Rectangle {
+                anchors.bottom: footer.top
+                anchors.bottomMargin: root.px(10)
+                width: parent.width
+                height: Commons.Style.spacing.hairline
+                color: root.dividerColor
+            }
+
+            Item {
+                id: footer
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: root.footerHeight
+
+                Rectangle {
+                    id: omarchyMenuButton
+
+                    width: Math.min(omarchyMenuLabel.implicitWidth + root.px(56), parent.width * 0.44)
+                    height: parent.height
+                    activeFocusOnTab: true
+                    readonly property bool tooltipHovered: omarchyMenuPointer.containsMouse
+                    readonly property string hintText: root.bar ? root.bar.shortcut("Omarchy menu") : ""
+                    radius: root.rowRadius
+                    border.color: Commons.Color.accent
+                    border.width: activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
+                    color: omarchyMenuPointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.menu.text, Commons.Color.accent, Commons.Color.urgent) : omarchyMenuPointer.containsMouse || activeFocus ? Commons.Color.menu.selectedBackground : "transparent"
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Open Omarchy menu"
+                    Accessible.description: HintLogic.withShortcut("Open the native Omarchy actions and settings menu", hintText)
+                    Accessible.onPressAction: root.openOmarchyMenu()
+                    Keys.onSpacePressed: root.openOmarchyMenu()
+                    Keys.onReturnPressed: root.openOmarchyMenu()
+                    Keys.onEnterPressed: root.openOmarchyMenu()
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.leftMargin: root.px(12)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: root.px(10)
+
+                        Text {
+                            width: root.px(22)
+                            horizontalAlignment: Text.AlignHCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰒓"
+                            textFormat: Text.PlainText
+                            font.family: Commons.Style.font.family
+                            font.pixelSize: root.px(17)
+                            color: Commons.Color.menu.text
+                        }
+
+                        Text {
+                            id: omarchyMenuLabel
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Omarchy menu"
+                            width: Math.max(0, Math.min(implicitWidth, omarchyMenuButton.width - root.px(56)))
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            color: Commons.Color.menu.text
+                            font.family: Commons.Style.font.menuFamily
+                            font.pixelSize: Commons.Style.font.subtitle
+                            font.weight: Font.Medium
+                        }
+                    }
+
+                    MouseArea {
+                        id: omarchyMenuPointer
+
+                        anchors.fill: parent
+                        hoverEnabled: root.open && root.hoverReady
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: startHint.showFor(omarchyMenuButton, omarchyMenuButton.hintText, 550)
+                        onExited: startHint.hideFor(omarchyMenuButton)
+                        onClicked: root.openOmarchyMenu()
+                    }
+                }
+
                 Flickable {
                     id: indicatorStrip
 
-                    width: Math.min(contentWidth, Math.max(0, parent.width - root.px(170)))
+                    width: Math.min(contentWidth, Math.max(0, footer.width - omarchyMenuButton.width - powerButton.width - root.px(32)))
                     contentWidth: indicatorHost.implicitWidth
                     contentHeight: height
                     interactive: contentWidth > width
                     boundsBehavior: Flickable.StopAtBounds
                     height: root.px(32)
-                    anchors.right: parent.right
+                    anchors.right: powerButton.left
+                    anchors.rightMargin: root.px(16)
                     anchors.verticalCenter: parent.verticalCenter
                     clip: true
 
@@ -521,7 +974,7 @@ PanelWindow {
                                     y: indicatorFrame.y
                                     width: indicatorFrame.width
                                     height: indicatorFrame.height
-                                    radius: root.px(4)
+                                    radius: root.rowRadius
                                     color: indicatorHover.hovered ? Commons.Color.menu.selectedBackground : "transparent"
                                 }
 
@@ -545,487 +998,40 @@ PanelWindow {
                         }
                     }
                 }
-            }
 
-            Row {
-                id: panes
-                anchors.top: header.bottom
-                anchors.topMargin: root.px(10)
-                anchors.bottom: footer.top
-                anchors.bottomMargin: root.px(14)
-                width: parent.width
-                spacing: root.paneGap
-                Column {
-                    id: appPane
-                    width: Math.max(0, parent.width - root.rightColumnWidth - parent.spacing)
-                    height: parent.height
-                    Heading {
-                        id: appHeading
-                        text: search.text.trim() ? strings.t("start.results").arg(root.results.length) : strings.t("start.applications")
-                    }
-                    ListView {
-                        id: appList
-
-                        width: parent.width
-                        height: Math.max(0, parent.height - appHeading.height)
-                        activeFocusOnTab: false
-                        clip: true
-                        model: root.results
-                        boundsBehavior: Flickable.StopAtBounds
-                        keyNavigationEnabled: false
-                        keyNavigationWraps: false
-
-                        Accessible.name: "Applications"
-                        Accessible.description: "Use the search box to select and launch applications"
-
-                        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                            focusPolicy: Qt.NoFocus
-                        }
-
-                        delegate: Rectangle {
-                            id: appRow
-
-                            required property var modelData
-                            required property int index
-                            readonly property bool selected: appList.currentIndex === index && search.activeFocus
-                            readonly property bool pinned: root.pinnedApplications.isPinned(modelData.id)
-
-                            width: ListView.view.width
-                            height: root.appRowHeight
-                            color: "transparent"
-
-                            Accessible.role: Accessible.Button
-                            Accessible.selected: selected
-                            Accessible.name: "Launch " + String(modelData.name || modelData.id || "application")
-                            Accessible.description: pinned ? "Application; pinned" : "Application"
-                            Accessible.onPressAction: root.launch(modelData)
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.topMargin: root.px(2)
-                                anchors.bottomMargin: root.px(2)
-                                radius: root.px(4)
-                                color: appRow.selected || rowHover.hovered ? Commons.Color.menu.selectedBackground : "transparent"
-                            }
-
-                            MenuCursor {
-                                uiScale: root.uiScale
-                                visible: appRow.selected
-                            }
-
-                            HoverHandler {
-                                id: rowHover
-
-                                enabled: root.open && root.hoverReady
-                            }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: root.px(12)
-                                anchors.rightMargin: pinButton.width + root.px(16)
-                                spacing: root.px(10)
-
-                                Item {
-                                    id: appImageBox
-                                    width: root.px(24)
-                                    height: width
-                                    anchors.verticalCenter: parent.verticalCenter
-
-                                    Image {
-                                        id: appIcon
-
-                                        anchors.fill: parent
-                                        source: root.applicationCatalog.iconSource(appRow.modelData.icon)
-                                        sourceSize.width: width * Screen.devicePixelRatio
-                                        sourceSize.height: height * Screen.devicePixelRatio
-                                        fillMode: Image.PreserveAspectFit
-                                        asynchronous: true
-                                        retainWhileLoading: true
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: appIcon.status === Image.Null || appIcon.status === Image.Error
-                                        text: String(appRow.modelData.name || "?").slice(0, 1).toUpperCase()
-                                        textFormat: Text.PlainText
-                                        color: Commons.Color.menu.text
-                                        font.family: Commons.Style.font.menuFamily
-                                        font.pixelSize: Commons.Style.font.title
-                                    }
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.max(0, parent.width - appImageBox.width - parent.spacing)
-                                    text: appRow.modelData.name
-                                    textFormat: Text.PlainText
-                                    color: Commons.Color.menu.text
-                                    font.weight: appRow.selected ? Font.DemiBold : Font.Normal
-                                    font.family: Commons.Style.font.menuFamily
-                                    font.pixelSize: Commons.Style.font.title
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            MouseArea {
-                                id: appPointer
-
-                                property bool controlOnPress: false
-
-                                anchors.fill: parent
-                                hoverEnabled: root.open && root.hoverReady
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: {
-                                    appList.currentIndex = appRow.index;
-                                }
-                                onPressed: function (event) {
-                                    controlOnPress = event.button === Qt.LeftButton && (event.modifiers & Qt.ControlModifier) !== 0;
-                                }
-                                onCanceled: controlOnPress = false
-                                onClicked: function (event) {
-                                    const modifiers = controlOnPress || (event.modifiers & Qt.ControlModifier) !== 0 ? Qt.ControlModifier : Qt.NoModifier;
-                                    controlOnPress = false;
-                                    root.launchFromPointer(appRow.modelData, modifiers);
-                                }
-                            }
-
-                            ToolButton {
-                                id: pinButton
-
-                                readonly property string actionName: appRow.pinned ? "Unpin " + appRow.modelData.name + " from Start" : "Pin " + appRow.modelData.name + " to Start"
-                                readonly property bool tooltipHovered: hovered && opacity > 0
-                                readonly property string hintText: HintLogic.withShortcut(appRow.pinned ? "Unpin from Start" : "Pin to Start", HintLogic.displayShortcut("Ctrl+Space"))
-
-                                z: 2
-                                anchors.right: parent.right
-                                anchors.rightMargin: root.px(8)
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: root.px(32)
-                                height: width
-                                focusPolicy: Qt.NoFocus
-                                hoverEnabled: root.open && root.hoverReady
-                                opacity: appRow.pinned || rowHover.hovered || hovered || activeFocus ? 1 : 0
-
-                                Accessible.name: actionName
-                                Accessible.description: "Change Start menu pins"
-                                Keys.onReturnPressed: clicked()
-                                Keys.onEnterPressed: clicked()
-                                onClicked: {
-                                    search.forceActiveFocus();
-                                    appList.currentIndex = appRow.index;
-                                    root.togglePin(appRow.modelData);
-                                }
-                                onTooltipHoveredChanged: {
-                                    if (tooltipHovered)
-                                        startHint.showFor(pinButton, hintText, 550);
-                                    else
-                                        startHint.hideFor(pinButton);
-                                }
-
-                                contentItem: Text {
-                                    text: appRow.pinned ? "\uDB81\uDC03" : "\uDB82\uDD31"
-                                    textFormat: Text.PlainText
-                                    color: appRow.pinned ? Commons.Color.accent : pinButton.hovered || pinButton.activeFocus ? Commons.Color.menu.text : Commons.Util.alpha(Commons.Color.menu.text, 0.66)
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                    font.family: Commons.Style.font.family
-                                    font.pixelSize: root.px(15)
-                                }
-
-                                background: Rectangle {
-                                    radius: root.px(4)
-                                    color: pinButton.down ? Commons.Style.pressedFillFor(Commons.Color.menu.text, Commons.Color.accent, Commons.Color.urgent) : pinButton.hovered || pinButton.activeFocus ? Commons.Color.menu.selectedBackground : "transparent"
-                                    border.color: Commons.Color.accent
-                                    border.width: pinButton.activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
-                                }
-                            }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            width: parent.width
-                            wrapMode: Text.Wrap
-                            visible: root.results.length === 0
-                            text: "No applications found"
-                            textFormat: Text.PlainText
-                            color: Commons.Util.alpha(Commons.Color.menu.text, 0.8)
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            font.family: Commons.Style.font.menuFamily
-                            font.pixelSize: Commons.Style.font.body
-                        }
-                    }
-                }
-                Column {
-                    width: root.rightColumnWidth
-                    height: parent.height
-                    Heading {
-                        id: placesHeading
-                        text: strings.t("start.places")
-                    }
-                    ListView {
-                        id: placeList
-
-                        width: parent.width
-                        height: Math.max(0, parent.height - placesHeading.height)
-                        clip: true
-                        model: placesModel.places
-                        boundsBehavior: Flickable.StopAtBounds
-                        activeFocusOnTab: true
-
-                        Accessible.name: "Places"
-                        Accessible.description: "Folders and locations from Files; Ctrl+Click or Ctrl+Enter opens a floating window"
-
-                        onActiveFocusChanged: {
-                            if (activeFocus && (currentIndex < 0 || currentIndex >= placesModel.places.length || placesModel.places[currentIndex].divider === true)) {
-                                currentIndex = 0;
-                                positionViewAtIndex(0, ListView.Contain);
-                            }
-                        }
-
-                        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
-                            focusPolicy: Qt.NoFocus
-                        }
-
-                        delegate: Rectangle {
-                            id: placeRow
-
-                            required property var modelData
-                            required property int index
-
-                            width: ListView.view.width
-                            height: modelData.divider === true ? root.placeDividerHeight : root.placeRowHeight
-                            radius: root.px(4)
-                            color: modelData.divider !== true && (placeMouse.containsMouse || placeList.activeFocus && placeList.currentIndex === index) ? Commons.Color.menu.selectedBackground : "transparent"
-                            border.color: placeList.activeFocus && placeList.currentIndex === index ? Commons.Color.accent : Commons.Color.menu.selectedBorder
-                            border.width: modelData.divider !== true && placeList.activeFocus && placeList.currentIndex === index ? Math.max(1, Math.round(root.px(1))) : 0
-
-                            Accessible.role: Accessible.Button
-                            Accessible.name: modelData.divider === true ? "" : "Open " + String(modelData.name || "place") + " in Files"
-                            Accessible.ignored: modelData.divider === true
-                            Accessible.onPressAction: root.openPlace(modelData.uri)
-
-                            Rectangle {
-                                visible: placeRow.modelData.divider === true
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.leftMargin: Commons.Style.space(4)
-                                anchors.rightMargin: Commons.Style.space(4)
-                                height: Commons.Style.spacing.hairline
-                                color: root.dividerColor
-                            }
-
-                            Row {
-                                visible: placeRow.modelData.divider !== true
-                                anchors.fill: parent
-                                anchors.leftMargin: root.px(12)
-                                anchors.rightMargin: root.px(10)
-                                spacing: root.px(10)
-
-                                ToolButton {
-                                    id: placeIcon
-
-                                    width: root.px(18)
-                                    height: width
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    padding: 0
-                                    focusPolicy: Qt.NoFocus
-                                    icon.name: String(placeRow.modelData.iconName || "folder-symbolic")
-                                    icon.width: root.px(16)
-                                    icon.height: root.px(16)
-                                    icon.color: Commons.Color.menu.text
-                                    background: null
-                                }
-
-                                Text {
-                                    width: Math.max(0, parent.width - placeIcon.width - parent.spacing)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: String(placeRow.modelData.name || "")
-                                    textFormat: Text.PlainText
-                                    color: Commons.Color.menu.text
-                                    font.family: Commons.Style.font.menuFamily
-                                    font.pixelSize: Commons.Style.font.subtitle
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            MouseArea {
-                                id: placeMouse
-
-                                property bool controlOnPress: false
-
-                                anchors.fill: parent
-                                enabled: placeRow.modelData.divider !== true
-                                hoverEnabled: root.open && root.hoverReady && enabled
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onEntered: placeList.currentIndex = placeRow.index
-                                onPressed: function (event) {
-                                    controlOnPress = (event.modifiers & Qt.ControlModifier) !== 0;
-                                }
-                                onCanceled: controlOnPress = false
-                                onClicked: function (event) {
-                                    const modifiers = controlOnPress || (event.modifiers & Qt.ControlModifier) !== 0 ? Qt.ControlModifier : Qt.NoModifier;
-                                    controlOnPress = false;
-                                    placeList.forceActiveFocus();
-                                    root.openPlace(placeRow.modelData.uri, modifiers, true);
-                                }
-                            }
-                        }
-
-                        Keys.onUpPressed: root.movePlaceSelection(-1)
-                        Keys.onDownPressed: root.movePlaceSelection(1)
-                        Keys.onReturnPressed: function (event) {
-                            if (currentIndex >= 0 && currentIndex < placesModel.places.length)
-                                root.openPlace(placesModel.places[currentIndex].uri, event.modifiers, false);
-                        }
-                        Keys.onEnterPressed: function (event) {
-                            if (currentIndex >= 0 && currentIndex < placesModel.places.length)
-                                root.openPlace(placesModel.places[currentIndex].uri, event.modifiers, false);
-                        }
-                    }
-                }
-            }
-            Rectangle {
-                anchors.top: panes.top
-                anchors.bottom: panes.bottom
-                x: Math.round(appPane.width + root.paneGap / 2)
-                width: Commons.Style.spacing.hairline
-                color: root.dividerColor
-            }
-            Rectangle {
-                anchors.bottom: footer.top
-                anchors.bottomMargin: root.px(7)
-                width: parent.width
-                height: Commons.Style.spacing.hairline
-                color: root.dividerColor
-            }
-            Row {
-                id: footer
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: root.footerHeight
-                spacing: root.paneGap
                 Rectangle {
-                    id: omarchyMenuButton
-
-                    width: appPane.width
-                    height: parent.height
-                    activeFocusOnTab: true
-                    readonly property bool tooltipHovered: omarchyMenuPointer.containsMouse
-                    readonly property string hintText: root.bar ? root.bar.shortcut("Omarchy menu") : ""
-                    radius: root.px(4)
-                    border.color: Commons.Color.accent
-                    border.width: activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
-                    color: omarchyMenuPointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.menu.text, Commons.Color.accent, Commons.Color.urgent) : omarchyMenuPointer.containsMouse || activeFocus ? Commons.Color.menu.selectedBackground : "transparent"
-
-                    Accessible.role: Accessible.Button
-                    Accessible.name: "Open Omarchy menu"
-                    Accessible.description: "Open the native Omarchy actions and settings menu"
-                    Accessible.onPressAction: root.openOmarchyMenu()
-                    Keys.onSpacePressed: root.openOmarchyMenu()
-                    Keys.onReturnPressed: root.openOmarchyMenu()
-                    Keys.onEnterPressed: root.openOmarchyMenu()
-
-                    TextMetrics {
-                        id: omarchyMenuLabelMetrics
-
-                        font: omarchyMenuLabel.font
-                        text: omarchyMenuLabel.text
-                    }
-
-                    TextMetrics {
-                        id: omarchyMenuChevronMetrics
-
-                        font.family: omarchyMenuChevron.fontFamily
-                        font.pixelSize: omarchyMenuChevron.renderedFontSize
-                        text: omarchyMenuChevron.text
-                    }
-
-                    Row {
-                        id: omarchyMenuButtonContent
-
-                        anchors.left: parent.left
-                        anchors.leftMargin: root.px(12)
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: root.px(8)
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰒓"
-                            textFormat: Text.PlainText
-                            font.family: Commons.Style.font.family
-                            font.pixelSize: root.px(17)
-                            color: Commons.Color.menu.text
-                        }
-
-                        Text {
-                            id: omarchyMenuLabel
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Omarchy menu"
-                            width: Math.max(0, Math.min(implicitWidth, omarchyMenuButton.width - root.px(74)))
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                            color: Commons.Color.menu.text
-                            font.family: Commons.Style.font.menuFamily
-                            font.pixelSize: Commons.Style.font.subtitle
-                            font.weight: Font.Medium
-                        }
-
-                        OverflowIcon {
-                            id: omarchyMenuChevron
-
-                            compact: true
-                            anchors.verticalCenter: omarchyMenuLabel.verticalCenter
-                            // Align the painted glyphs, not their different font line boxes.
-                            anchors.verticalCenterOffset: omarchyMenuLabel.baselineOffset + omarchyMenuLabelMetrics.tightBoundingRect.y + omarchyMenuLabelMetrics.tightBoundingRect.height / 2 - omarchyMenuLabel.height / 2 - (baselineY + omarchyMenuChevronMetrics.tightBoundingRect.y + omarchyMenuChevronMetrics.tightBoundingRect.height / 2 - height / 2)
-                            width: fontSize
-                            height: fontSize
-                            color: Commons.Util.alpha(Commons.Color.menu.text, 0.76)
-                        }
-                    }
-
-                    ShortcutLabel {
-                        text: omarchyMenuButton.hintText
-                        visible: width + omarchyMenuButtonContent.implicitWidth + root.px(36) < parent.width
-                    }
-
-                    MouseArea {
-                        id: omarchyMenuPointer
-
-                        anchors.fill: parent
-                        hoverEnabled: root.open && root.hoverReady
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: startHint.showFor(omarchyMenuButton, omarchyMenuButton.hintText, 550)
-                        onExited: startHint.hideFor(omarchyMenuButton)
-                        onClicked: root.openOmarchyMenu()
-                    }
+                    visible: indicatorStrip.width > 0
+                    anchors.right: powerButton.left
+                    anchors.rightMargin: root.px(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: root.px(16)
+                    width: Commons.Style.spacing.hairline
+                    color: root.dividerColor
                 }
+
                 Rectangle {
                     id: powerButton
 
-                    width: root.rightColumnWidth
+                    anchors.right: parent.right
+                    width: Math.min(systemLabel.implicitWidth + root.px(52), parent.width * 0.32)
                     height: root.footerHeight
                     activeFocusOnTab: true
                     readonly property bool tooltipHovered: powerMouse.containsMouse
                     readonly property string hintText: root.bar ? root.bar.shortcut("System menu") : ""
-                    radius: root.px(4)
-                    color: powerMouse.pressed ? Commons.Style.pressedFillFor(Commons.Color.menu.text, Commons.Color.accent, Commons.Color.urgent) : powerMouse.containsMouse || activeFocus ? Commons.Color.menu.selectedBackground : Commons.Util.alpha(Commons.Color.menu.text, 0.045)
+                    radius: root.rowRadius
+                    color: powerMouse.pressed ? Commons.Style.pressedFillFor(Commons.Color.menu.text, Commons.Color.accent, Commons.Color.urgent) : powerMouse.containsMouse || activeFocus ? Commons.Color.menu.selectedBackground : "transparent"
                     border.color: activeFocus ? Commons.Color.accent : Commons.Color.menu.selectedBorder
                     border.width: activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
 
                     Accessible.role: Accessible.Button
                     Accessible.name: "System"
-                    Accessible.description: "Open Omarchy system controls"
+                    Accessible.description: HintLogic.withShortcut("Open Omarchy system controls", hintText)
                     Accessible.onPressAction: root.openPowerControls()
                     Keys.onSpacePressed: root.openPowerControls()
                     Keys.onReturnPressed: root.openPowerControls()
                     Keys.onEnterPressed: root.openPowerControls()
 
                     Row {
-                        id: powerContent
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.leftMargin: root.px(12)
@@ -1044,9 +1050,11 @@ PanelWindow {
                         }
 
                         Text {
+                            id: systemLabel
+
                             anchors.verticalCenter: parent.verticalCenter
                             text: "System"
-                            width: Math.max(0, Math.min(implicitWidth, powerButton.width - root.px(50)))
+                            width: Math.max(0, Math.min(implicitWidth, powerButton.width - root.px(52)))
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
                             color: Commons.Color.menu.text
@@ -1054,11 +1062,6 @@ PanelWindow {
                             font.pixelSize: Commons.Style.font.subtitle
                             font.weight: Font.Medium
                         }
-                    }
-
-                    ShortcutLabel {
-                        text: powerButton.hintText
-                        visible: width + powerContent.implicitWidth + root.px(36) < parent.width
                     }
 
                     MouseArea {
@@ -1077,29 +1080,6 @@ PanelWindow {
                 }
             }
         }
-    }
-
-    component Heading: Text {
-        width: parent.width
-        height: root.px(28)
-        leftPadding: root.px(12)
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
-        color: Commons.Color.menu.text
-        font.family: Commons.Style.font.menuFamily
-        font.pixelSize: Commons.Style.font.body
-        font.weight: Font.Bold
-        elide: Text.ElideRight
-    }
-
-    component ShortcutLabel: Text {
-        anchors.right: parent.right
-        anchors.rightMargin: root.px(12)
-        anchors.verticalCenter: parent.verticalCenter
-        textFormat: Text.PlainText
-        color: Commons.Util.alpha(Commons.Color.menu.text, 0.78)
-        font.family: Commons.Style.font.menuFamily
-        font.pixelSize: Commons.Style.font.bodySmall
     }
 
     BarHint {

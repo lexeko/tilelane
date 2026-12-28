@@ -215,20 +215,20 @@ Item {
 
         Item {
             anchors.centerIn: parent
-            width: root.px(22)
-            height: root.px(22)
+            width: root.px(20)
+            height: width
 
             Rectangle {
                 anchors.fill: parent
                 radius: root.px(3)
-                color: Commons.Style.selectedAccentFill
-                border.color: Commons.Color.accent
+                color: "transparent"
+                border.color: root.expanded ? Commons.Color.accent : Commons.Util.alpha(Commons.Color.bar.text, 0.68)
                 border.width: Math.max(1, Math.round(root.px(1)))
 
                 Text {
                     anchors.centerIn: parent
                     text: root.activeWorkspaceText
-                    font.weight: Font.DemiBold
+                    font.weight: Font.Medium
                     textFormat: Text.PlainText
                     color: Commons.Color.bar.text
                     font.family: Commons.Style.font.family

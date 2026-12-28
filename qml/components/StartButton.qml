@@ -61,7 +61,7 @@ Item {
         width: root.width - root.leftHitPadding
         height: root.visualHeight
         radius: root.px(4)
-        color: root.menuOpen ? Commons.Style.selectedAccentFill : pointer.pressed ? Commons.Style.pressedFillFor(root.textColor, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || root.contextMenuOpen || root.activeFocus ? Commons.Util.alpha(root.textColor, 0.14) : Commons.Util.alpha(root.textColor, 0.09)
+        color: pointer.pressed ? Commons.Style.pressedFillFor(root.textColor, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || root.contextMenuOpen || root.menuOpen || root.activeFocus ? Commons.Util.alpha(root.textColor, 0.08) : "transparent"
         border.color: root.activeFocus ? Commons.Color.accent : Commons.Util.alpha(root.textColor, 0.14)
         border.width: root.activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
 
@@ -90,7 +90,7 @@ Item {
             height: width
             anchors.verticalCenter: parent.verticalCenter
             artwork: root.artwork
-            logoColor: Commons.Color.accent
+            logoColor: root.menuOpen || root.contextMenuOpen ? Commons.Color.accent : root.textColor
         }
 
         Text {
@@ -101,7 +101,7 @@ Item {
             color: root.textColor
             font.family: Commons.Style.font.family
             font.pixelSize: Commons.Style.font.subtitle
-            font.weight: Font.DemiBold
+            font.weight: Font.Medium
         }
     }
 

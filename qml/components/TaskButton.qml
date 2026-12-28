@@ -71,7 +71,7 @@ Rectangle {
     implicitWidth: Math.min(px(224), Math.ceil(titleLabel.implicitWidth + leftPadding + iconSize + titleGap + rightPadding))
     implicitHeight: buttonHeight
     radius: px(4)
-    color: launching ? Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : urgent ? Commons.Util.alpha(Commons.Color.urgent, 0.12) : windowActive ? Commons.Style.selectedAccentFill : minimized ? Commons.Util.alpha(Commons.Color.bar.text, 0.025) : Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent)
+    color: launching ? Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : urgent ? Commons.Util.alpha(Commons.Color.urgent, 0.12) : windowActive ? Commons.Style.selectedAccentFill : minimized ? "transparent" : Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent)
     border.color: Commons.Color.accent
     border.width: activeFocus ? Math.max(1, Math.round(px(1))) : 0
     activeFocusOnTab: true
@@ -116,7 +116,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         font.family: Commons.Style.font.family
         font.pixelSize: Commons.Style.font.bodySmall
-        font.weight: Font.Bold
+        font.weight: Font.Medium
 
         Rectangle {
             anchors.right: parent.right

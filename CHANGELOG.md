@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Search above the app list in a smaller Start menu. Clear the search with
-  the × button. Find Omarchy menu and System together at the bottom.
+  the × button. Find Omarchy menu, status indicators and System at the bottom.
 - See where each workspace begins in the task list. A short line marks
   minimized windows and a dot marks windows that need attention.
 - Keep more room for tasks on narrow screens with a logo-only Start button.

@@ -12,7 +12,7 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | ---------------- | ---------------------------------------------------------------------------------------- |
 | Bar              | Bottom edge, base height 44                                                              |
 | Start            | Visible height 36, width fits its contents, click area reaches left and bottom edges     |
-| Workspace button | 32 by 32 control, 22 by 22 numbered icon, taskbar body font for the number               |
+| Workspace button | 32 by 32 control, 20 by 20 numbered icon, taskbar body font for the number               |
 | Pinned apps      | Fixed row outside the task viewport                                                      |
 | Running tasks    | Visible height 36, 4-pixel gaps, one button per window                                   |
 | Section gaps     | 12 pixels between Start, workspace, task lane, and right group                           |
@@ -21,12 +21,13 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 | Task fade        | Up to 24 pixels at each overflowing viewport edge                                        |
 | Tray slots       | 24 by 32, with a bottom-edge click extension                                             |
 | Clock            | Visible height 36, minimum width 76, underline matches the text width                    |
-| Start card       | At most 640 by 588, constrained to the screen                                            |
-| Start rows       | App and place rows 36, app icons 24                                                      |
+| Start card       | At most 640 by 572, constrained to the screen                                            |
+| Start rows       | App and place rows 36, app icons 22                                                      |
 
-Start shows the logo alone below a scaled width of 900. The menu keeps search
-above the results. Apps and Places scroll separately. The footer shows shortcuts
-when they fit. Hover over either action to see its configured shortcut.
+Start shows the logo alone below a scaled width of 900. Search stays above the
+app list and matches its width. Places has its own heading and scrolls separately.
+The footer groups the status indicators beside System. Hover over Omarchy menu
+or System to see its configured shortcut.
 
 Tray and status icons share Omarchy's painted icon size (12 logical pixels by
 default), inside its icon canvas (16 by default). Theme sizing and Tilelane's
@@ -45,13 +46,14 @@ starts with its monitor-local number.
 
 Colors and fonts come from `qs.Commons` roles. Start uses
 `Commons.Style.cornerRadius` for its outer card. Native menu containers follow
-Omarchy's panel styling. Small controls and menu rows keep their local radii.
+Omarchy's panel styling. Start rows follow the desktop corner radius up to 4 pixels.
 
 Dividers use Omarchy's hairline size and a faint menu-text color.
 Open tray controls and the clock use an underline. Task buttons also use a
 long underline for the active window or an open menu. A short line marks a
-minimized window. A dot marks an urgent window. A vertical mark shows the
-keyboard selection in app lists and context menus.
+minimized window. A dot marks an urgent window. The selected app uses the theme’s
+selected text and background colors. A vertical mark shows the keyboard
+selection in context menus.
 
 The clickable area can be larger than the visible frame. Extending clicks to
 the screen edge does not stretch the icon, text, or underline.

@@ -1,6 +1,7 @@
 {
-  "start.applications": "Applications",
-  "start.results": "Results (%1)",
+  "start.search": "Search applications",
+  "start.oneResult": "1 result",
+  "start.results": "%1 results",
   "start.places": "Places",
   "start.clear": "Clear search",
   "tips.dock.button": "Dock tip",
