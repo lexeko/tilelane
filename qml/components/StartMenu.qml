@@ -38,10 +38,9 @@ PanelWindow {
     readonly property real rightColumnWidth: Math.max(0, Math.round((menuWidth - 2 * outerInset - paneGap) * 0.36))
     readonly property real appRowHeight: px(36)
     readonly property real placeRowHeight: appRowHeight
-    readonly property real placeDividerHeight: px(16)
+    readonly property real placeGroupGap: px(16)
     readonly property real footerHeight: appRowHeight
     readonly property real rowRadius: Math.min(px(4), Commons.Style.cornerRadius)
-    readonly property color dividerColor: Commons.Util.alpha(Commons.Color.menu.text, 0.18)
     readonly property real trayIconSize: px(20) * 0.67
     readonly property int indicatorSlotCount: indicatorHost.count
     readonly property var indicatorSettings: {
@@ -407,7 +406,8 @@ PanelWindow {
                             anchors.bottom: parent.bottom
                             width: parent.width
                             height: Commons.Style.spacing.hairline
-                            color: search.activeFocus ? Commons.Util.alpha(Commons.Color.accent, 0.65) : root.dividerColor
+                            visible: search.activeFocus
+                            color: Commons.Util.alpha(Commons.Color.accent, 0.65)
                         }
                     }
 
@@ -498,14 +498,6 @@ PanelWindow {
                     font.family: Commons.Style.font.menuFamily
                     font.pixelSize: Commons.Style.font.subtitle
                     font.weight: Font.DemiBold
-                }
-
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    width: root.rightColumnWidth
-                    height: Commons.Style.spacing.hairline
-                    color: root.dividerColor
                 }
             }
 
@@ -740,7 +732,7 @@ PanelWindow {
                         required property int index
 
                         width: ListView.view.width
-                        height: modelData.divider === true ? root.placeDividerHeight : root.placeRowHeight
+                        height: modelData.divider === true ? root.placeGroupGap : root.placeRowHeight
                         radius: root.rowRadius
                         color: modelData.divider !== true && (placeMouse.containsMouse || placeList.activeFocus && placeList.currentIndex === index) ? Commons.Color.menu.selectedBackground : "transparent"
                         border.color: placeList.activeFocus && placeList.currentIndex === index ? Commons.Color.accent : Commons.Color.menu.selectedBorder
@@ -750,17 +742,6 @@ PanelWindow {
                         Accessible.name: modelData.divider === true ? "" : "Open " + String(modelData.name || "place") + " in Files"
                         Accessible.ignored: modelData.divider === true
                         Accessible.onPressAction: root.openPlace(modelData.uri)
-
-                        Rectangle {
-                            visible: placeRow.modelData.divider === true
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: root.px(12)
-                            anchors.rightMargin: root.px(12)
-                            height: Commons.Style.spacing.hairline
-                            color: root.dividerColor
-                        }
 
                         Row {
                             visible: placeRow.modelData.divider !== true
@@ -830,22 +811,6 @@ PanelWindow {
                             root.openPlace(placesModel.places[currentIndex].uri, event.modifiers, false);
                     }
                 }
-            }
-
-            Rectangle {
-                anchors.top: header.top
-                anchors.bottom: panes.bottom
-                x: Math.round(appList.width + root.paneGap / 2)
-                width: Commons.Style.spacing.hairline
-                color: root.dividerColor
-            }
-
-            Rectangle {
-                anchors.bottom: footer.top
-                anchors.bottomMargin: root.px(10)
-                width: parent.width
-                height: Commons.Style.spacing.hairline
-                color: root.dividerColor
             }
 
             Item {
@@ -997,16 +962,6 @@ PanelWindow {
                             }
                         }
                     }
-                }
-
-                Rectangle {
-                    visible: indicatorStrip.width > 0
-                    anchors.right: powerButton.left
-                    anchors.rightMargin: root.px(8)
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: root.px(16)
-                    width: Commons.Style.spacing.hairline
-                    color: root.dividerColor
                 }
 
                 Rectangle {
