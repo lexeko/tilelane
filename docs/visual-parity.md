@@ -48,8 +48,8 @@ Colors and fonts come from `qs.Commons` roles. Start uses
 `Commons.Style.cornerRadius` for its outer card. Native menu containers follow
 Omarchy's panel styling. Start rows follow the desktop corner radius up to 4 pixels.
 
-A faint frame groups search with the app list. An underline shows when search
-has focus. Spacing separates Places and the footer.
+A subtle background tint groups search with the app list. An underline shows
+when search has focus. Spacing separates Places and the footer.
 Open tray controls and the clock use an underline. Task buttons also use a
 long underline for the active window or an open menu. A short line marks a
 minimized window. A dot marks an urgent window. The selected app uses the theme’s

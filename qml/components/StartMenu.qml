@@ -383,10 +383,8 @@ PanelWindow {
                 y: -inset
                 width: appList.width + 2 * inset
                 height: panes.y + panes.height + 2 * inset
-                color: "transparent"
+                color: Commons.Util.alpha(Commons.Color.menu.text, 0.035)
                 radius: Commons.Style.cornerRadius
-                border.width: Commons.Style.spacing.hairline
-                border.color: Commons.Util.alpha(Commons.Color.menu.text, 0.12)
             }
 
             Item {
