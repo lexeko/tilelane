@@ -106,7 +106,6 @@ TestCase {
     }
 
     function init() {
-        tasks.workspaceOrder = [];
         windows.clear();
         catalog.iconName = "application";
         windows.append(windowRecord("0xa", 1));
@@ -207,10 +206,14 @@ TestCase {
         compare(added.count, 0);
     }
 
+    function labels() {
+        const result = [];
+        for (let index = 0; index < tasks.model.count; index++)
+            result.push(tasks.model.get(index).workspaceLabel);
+        return result;
+    }
+
     function test_onlyFirstTaskOfEachGroupShowsLocalNumber() {
-        function labels() {
-            return [0, 1, 2].map(index => tasks.model.get(index).workspaceLabel);
-        }
         compare(labels(), ["1", "", ""]);
         windows.set(0, {
             workspaceId: 11
@@ -238,37 +241,28 @@ TestCase {
         compare(removed.count, 0);
     }
 
-    function test_dropMovesGroupsAndKeepsWindowIdentity() {
+    function test_dropUsesWorkspaceNumbersAndWaitsForCompositor() {
         windows.append(windowRecord("0xd", 4, 2));
-        windows.append(windowRecord("0xe", 5, 3));
+        windows.append(windowRecord("0xe", 5, 4));
         tasks.sourceRevision++;
         const first = buttons.itemAt(0);
         added.clear();
         removed.clear();
-        tasks.workspaceOrder = tasks.orderAfterDrop(1, 3);
-        compare(addresses(), "0xd,0xe,0xa,0xb,0xc");
-        compare(buttons.itemAt(2), first);
-        compare(tasks.model.get(2).workspaceLabel, "1");
-        compare(tasks.model.get(3).workspaceLabel, "");
-        windows.set(1, {
-            active: true,
-            title: "changed"
-        });
+        compare(tasks.workspacePath(2, 1), [2, 1]);
+        compare(tasks.workspacePath(1, 4), [1, 2, 4]);
+        compare(tasks.workspacePath(4, 1), [4, 2, 1]);
+        compare(tasks.workspacePath(2, 2), []);
+        compare(tasks.workspacePath(1, 3), []);
+        compare(addresses(), "0xa,0xb,0xc,0xd,0xe");
+
+        for (let i = 0; i < 4; i++)
+            windows.setProperty(i, "workspaceId", i === 3 ? 1 : 2);
         tasks.sourceRevision++;
-        compare(addresses(), "0xd,0xe,0xa,0xb,0xc");
-        tasks.workspaceOrder = tasks.orderAfterDrop(3, 2);
-        compare(addresses(), "0xe,0xd,0xa,0xb,0xc");
+        compare(addresses(), "0xd,0xa,0xb,0xc,0xe");
+        compare(buttons.itemAt(1), first);
+        compare(labels(), ["1", "2", "", "", "4"]);
         compare(added.count, 0);
         compare(removed.count, 0);
-        compare(tasks.orderAfterDrop(3, 3), null);
-        compare(tasks.orderAfterDrop(3, 9), null);
-        windows.remove(3);
-        tasks.sourceRevision++;
-        compare(addresses(), "0xe,0xa,0xb,0xc");
-        windows.append(windowRecord("0xf", 6, 2));
-        windows.append(windowRecord("0xg", 7, 4));
-        tasks.sourceRevision++;
-        compare(addresses(), "0xe,0xf,0xa,0xb,0xc,0xg");
     }
 
     function test_minimizedOriginRestoresWorkspaceGroup() {
@@ -291,6 +285,12 @@ TestCase {
             "0xa": "1"
         };
         compare(addresses(), "0xa,0xb,0xc");
+        windows.setProperty(0, "taskWorkspaceId", 1);
+        tasks.minimizedOrigins = {
+            "0xa": "4"
+        };
+        compare(addresses(), "0xb,0xc,0xa");
+        compare(labels(), ["2", "3", "4"]);
         tasks.minimizedOrigins = ({});
     }
 

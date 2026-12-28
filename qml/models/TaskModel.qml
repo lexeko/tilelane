@@ -12,14 +12,13 @@ Item {
     required property var applicationCatalog
     required property int applicationRevision
     property var minimizedOrigins: ({})
-    property var workspaceOrder: []
     property alias model: tasks
 
     function recordAt(index) {
         const value = sourceModel.get(index);
         const address = String(value.address || "");
         const workspaceId = Number(value.workspaceId || 0);
-        const taskWorkspaceId = workspaceId > 0 ? workspaceId : Number(value.taskWorkspaceId || minimizedOrigins[address] || 0);
+        const taskWorkspaceId = workspaceId > 0 ? workspaceId : (WorkspaceLogic.validId(minimizedOrigins[address]) || Number(value.taskWorkspaceId || 0));
         return {
             "address": address,
             "title": String(value.title || ""),
@@ -39,33 +38,26 @@ Item {
         };
     }
 
-    // Keep the positions of temporarily empty groups in the saved order.
-    function orderAfterDrop(source, target) {
-        if (source === target || source <= 0 || target <= 0)
-            return null;
-        const order = workspaceOrder.slice();
-        const visible = [];
+    // From the dragged number to its destination, skipping unused slots.
+    function workspacePath(source, target) {
+        const ids = [];
         for (let index = 0; index < tasks.count; index++) {
             const task = tasks.get(index);
-            if (!task.workspaceLabel)
-                continue;
-            visible.push(task.taskWorkspaceId);
-            if (order.indexOf(task.taskWorkspaceId) === -1)
-                order.push(task.taskWorkspaceId);
+            if (task.workspaceLabel)
+                ids.push(task.taskWorkspaceId);
         }
-        if (!visible.includes(source) || !visible.includes(target))
-            return null;
-        const destination = order.indexOf(target);
-        order.splice(order.indexOf(source), 1);
-        order.splice(destination, 0, source);
-        return order;
+        const from = ids.indexOf(source);
+        const to = ids.indexOf(target);
+        if (from < 0 || to < 0 || from === to)
+            return [];
+        return from < to ? ids.slice(from, to + 1) : ids.slice(to, from + 1).reverse();
     }
 
     function rebuild() {
         const records = [];
         for (let index = 0; index < sourceModel.count; index++)
             records.push(recordAt(index));
-        const taskRecords = AppIdentity.taskRecords(records, record => applicationCatalog.identityFor(record), workspaceOrder);
+        const taskRecords = AppIdentity.taskRecords(records, record => applicationCatalog.identityFor(record));
 
         // Move existing delegates as workspaces change, preserving the lane's
         // scroll position and each window's button identity.
@@ -93,7 +85,6 @@ Item {
 
     visible: false
 
-    onWorkspaceOrderChanged: rebuild()
     onSourceRevisionChanged: rebuild()
     onApplicationRevisionChanged: rebuild()
     onMinimizedOriginsChanged: rebuild()

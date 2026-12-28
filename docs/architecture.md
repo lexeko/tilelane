@@ -65,9 +65,10 @@ can change it. Output pixel density affects image resolution, not layout twice.
 It stores normalized records in one `ListModel`. A generation value rejects
 stale close events. Equal records do not advance the model revision.
 
-Tasks use the saved workspace order for each monitor. New groups follow in
-numeric order. The default is numeric order for all groups. Dragging a
-workspace number changes the order only when dropped on another group.
+Tasks are grouped by workspace number, then by window opening order.
+On drop, Tilelane asks Hyprland to renumber the workspaces in one operation.
+It uses a free number while shifting the intervening groups. A failed move
+reverses the completed steps. The task list follows the compositor's IDs.
 Minimized tasks keep their workspace group through a saved origin or Omarchy's
 origin tag. Moving a window to another workspace moves its task into that group.
 Window opening order comes from Hyprland's `stableId` creation counter.

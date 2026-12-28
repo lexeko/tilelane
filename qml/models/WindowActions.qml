@@ -74,6 +74,22 @@ QtObject {
         return result;
     }
 
+    function renumberOrigins(targets) {
+        const next = copyOrigins();
+        let changed = false;
+        for (const address in next) {
+            const target = targets[next[address]];
+            if (target && observedOrigins[address] === true) {
+                next[address] = String(target);
+                changed = true;
+            }
+        }
+        if (changed) {
+            fallbackOrigins = next;
+            persistOrigins();
+        }
+    }
+
     function rememberOrigin(address, workspaceName) {
         const normalized = TaskLogic.normalizeAddress(address);
         const workspace = String(workspaceName || "");

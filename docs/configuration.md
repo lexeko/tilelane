@@ -20,10 +20,10 @@ The settings are `bar.tilelaneSuperStart` and `bar.tilelaneTranslucent` in
 
 ## Layout
 
-Drag a workspace number before a task group to move the group. A line
-shows where it will land. Drop outside the task area to cancel. Tilelane
-stores the order in `bar.tilelaneWorkspaceOrder` by monitor name in
-`shell.json`. Remove that setting to restore numeric order on all monitors.
+Drag the number before a group of windows to renumber workspaces on that
+monitor. A line shows where the workspace will land. Drag 3 before 1 and
+the old workspaces 1 and 2 become 2 and 3. Empty numbers stay free.
+Drop outside the task area to cancel.
 
 The task area follows Start, the workspace switcher and pinned apps.
 Configured status widgets appear to their right. The clock comes last when

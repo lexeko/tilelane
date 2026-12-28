@@ -15,6 +15,34 @@ Item {
     property var blocks: ({})
     readonly property int focusedId: Hyprland.focusedWorkspace ? Number(Hyprland.focusedWorkspace.id || 0) : 0
 
+    signal renumbered(var targets)
+
+    function reorder(ids, monitor, origins) {
+        if (renumber.running || !monitor)
+            return;
+        const move = WorkspaceLogic.reorderCommand(ids, blockForMonitor(monitor), monitor, origins);
+        if (!move)
+            return;
+        renumber.targets = move.targets;
+        renumber.command = ["hyprctl", "eval", move.code];
+        renumber.running = true;
+    }
+
+    Process {
+        id: renumber
+
+        property var targets
+        onExited: function (exitCode) {
+            if (exitCode === 0)
+                root.renumbered(targets);
+            else
+                console.warn("Tilelane could not renumber workspaces");
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshMonitors();
+            Hyprland.refreshToplevels();
+        }
+    }
+
     function sourceValues() {
         return Hyprland.workspaces.values || [];
     }

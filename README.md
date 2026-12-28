@@ -33,9 +33,9 @@ For an installation without Git, see [manual installation](docs/recovery.md#manu
 - Click the logo to open Start. Type to filter the app grid. Use the arrow keys
   to select an app, Enter to launch it, or Ctrl+Space to pin or unpin it. Tab moves
   to Places. You can also click the pin in the top-right corner of an app.
-- Drag the number before a group of windows onto another group to change
-  the taskbar order. Hold it near either edge to scroll. Tilelane remembers
-  the order on each monitor. Windows stay on their workspaces.
+- Drag the number before a group of windows onto another group to renumber
+  the workspaces. Drag 2 before 1 and Super+1 now opens the former workspace 2.
+  Super+2 opens the former workspace 1. Hold near either edge to scroll.
 - Start pins and taskbar pins are independent. Right-click a taskbar pin to
   reorder it.
 - Right-click Start to toggle opening Start with the Super key or switch the

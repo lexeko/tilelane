@@ -293,7 +293,7 @@ Item {
                                     preventStealing: true
                                     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                                     onEntered: if (root.bar)
-                                        root.bar.showTooltip(handle, "Drag to reorder workspace groups", 550)
+                                        root.bar.showTooltip(handle, "Drag to renumber workspaces", 550)
                                     onExited: if (root.bar)
                                         root.bar.hideTooltip(handle)
                                     onPressed: function (event) {

@@ -561,6 +561,8 @@ Item {
 
     WorkspaceModel {
         id: globalWorkspaces
+
+        onRenumbered: targets => globalActions.renumberOrigins(targets)
     }
 
     Branding {
@@ -975,7 +977,6 @@ Item {
             applicationCatalog: applicationCatalog
             applicationRevision: applicationCatalog.revision
             minimizedOrigins: globalActions.fallbackOrigins
-            workspaceOrder: tilelaneSettings.values.tilelaneWorkspaceOrder[screenWindows.monitorName] || []
         }
 
         MouseArea {
@@ -1065,13 +1066,7 @@ Item {
             sectionGap: root.sectionGap
             model: tasks.model
             onGroupMoved: function (source, target) {
-                const screen = screenWindows.monitorName;
-                const order = tasks.orderAfterDrop(source, target);
-                if (!screen || !order)
-                    return;
-                const orders = Object.assign({}, tilelaneSettings.values.tilelaneWorkspaceOrder);
-                orders[screen] = order;
-                tilelaneSettings.setValue("tilelaneWorkspaceOrder", orders);
+                globalWorkspaces.reorder(tasks.workspacePath(source, target), screenWindows.monitorName, globalActions.fallbackOrigins);
             }
             actions: globalActions
             applicationCatalog: applicationCatalog

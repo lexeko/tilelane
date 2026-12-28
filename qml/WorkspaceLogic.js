@@ -67,6 +67,87 @@ function focusCommand(id, block, monitorName) {
     return 'hl.dsp.focus({ workspace = "' + target + '" })';
 }
 
+// A drop rotates the occupied workspace numbers. The compositor keeps each
+// workspace object, including its layout, windows and focus, in one piece.
+function reorderCommand(ids, block, monitor, origins) {
+    if (!monitor || ids.length < 2)
+        return null;
+    const targets = {};
+    const hidden = [];
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        if (!id || validId(id) !== id || blockOf(id) !== block || targets[id])
+            return null;
+        targets[id] = ids[i === 0 ? ids.length - 1 : i - 1];
+    }
+    for (const address in origins) {
+        const id = validId(origins[address]);
+        if (targets[id] && TaskLogic.validAddress(address))
+            hidden.push("[" + TaskLogic.luaString(address) + "]=" + id);
+    }
+
+    // A fully minimized group can outlive its regular workspace. Only allow
+    // an absent ID when a hidden window still claims it. Check ownership in
+    // the compositor because monitors can change during a drag.
+    const code = `
+local ids = {${ids.join(",")}}
+local monitor = ${TaskLogic.luaString(monitor)}
+local origins = {${hidden.join(",")}}
+local targets = {${ids.map(id => "[" + id + "]=" + targets[id]).join(",")}}
+local minimized, tags = {}, {}
+for _, w in ipairs(hl.get_windows()) do
+    local ws = w.workspace
+    if ws and ws.name == "${TaskLogic.minimizedWorkspace}" and origins[w.address] then
+        minimized[origins[w.address]] = true
+    elseif ws and ws.name == "${TaskLogic.omarchyMinimizedWorkspace}" then
+        for _, tag in ipairs(w.tags or {}) do
+            local id = tonumber(tag:match("^omarchy%-minimized%-from%-(%d+)$"))
+            if targets[id] then
+                minimized[id] = true
+                table.insert(tags, {window = "address:" .. w.address, old = tag, new = "omarchy-minimized-from-" .. targets[id]})
+            end
+        end
+    end
+end
+for _, id in ipairs(ids) do
+    local ws = hl.get_workspace(id)
+    if ws then
+        assert(not ws.special and ws.monitor and ws.monitor.name == monitor, "workspace changed monitors")
+    else
+        assert(minimized[id], "workspace disappeared")
+    end
+end
+
+local spare = 1000
+while hl.get_workspace(spare) or targets[spare] do spare = spare + 1 end
+local moves = {}
+local function move(from, to)
+    local ws = hl.get_workspace(from)
+    if not ws then return end
+    hl.dispatch(hl.dsp.workspace.change_id({workspace = tostring(from), id = to}))
+    assert(ws.id == to, "workspace renumber failed")
+    table.insert(moves, {from, to})
+end
+local ok, err = pcall(function()
+    move(ids[1], spare)
+    for i = 2, #ids do move(ids[i], ids[i - 1]) end
+    move(spare, ids[#ids])
+end)
+if not ok then
+    for i = #moves, 1, -1 do
+        local pair = moves[i]
+        hl.dispatch(hl.dsp.workspace.change_id({workspace = tostring(pair[2]), id = pair[1]}))
+    end
+    error(err)
+end
+for _, item in ipairs(tags) do
+    hl.dispatch(hl.dsp.window.tag({window = item.window, tag = "-" .. item.old}))
+    hl.dispatch(hl.dsp.window.tag({window = item.window, tag = "+" .. item.new}))
+end
+`;
+    return {code: code, targets: targets};
+}
+
 function workspaceIds(values, defaultCount) {
     const count = Math.max(1, Math.min(10, Math.round(Number(defaultCount || 5))));
     const ids = [];

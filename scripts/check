@@ -406,6 +406,7 @@ run_check "per-monitor workspace integration" node "$repo_dir/tests/test-workspa
 run_check "optional native translations" bash "$repo_dir/tests/test-plugin-translations.sh"
 if command -v node >/dev/null 2>&1 && command -v lua >/dev/null 2>&1; then
   run_check "task pointer preservation" node "$repo_dir/tests/test-task-pointer.cjs"
+  run_check "workspace renumbering" node "$repo_dir/tests/test-workspace-reorder.cjs"
 else
   printf '[skip] node and lua are required for the task pointer regression\n'
 fi
