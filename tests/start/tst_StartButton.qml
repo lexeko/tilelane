@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../qml/components"
+import qs.Commons as Commons
 
 TestCase {
     id: testCase
@@ -67,6 +68,16 @@ TestCase {
         leftClicks = 0;
         rightClicks = 0;
         elsewhere.forceActiveFocus();
+    }
+
+    function test_logoKeepsThemeAccentWhenClosedAndOpen() {
+        const logo = findChild(button, "startLogo");
+        verify(logo);
+        compare(logo.logoColor, Commons.Color.accent);
+        button.compact = true;
+        compare(logo.logoColor, Commons.Color.accent);
+        button.menuOpen = true;
+        compare(logo.logoColor, Commons.Color.accent);
     }
 
     function test_leftAndRightClicksTriggerExpectedActionsWithoutForcingFocus() {

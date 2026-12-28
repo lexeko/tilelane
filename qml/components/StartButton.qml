@@ -86,11 +86,12 @@ Item {
         spacing: root.px(7)
 
         BrandingLogo {
+            objectName: "startLogo"
             width: root.px(20)
             height: width
             anchors.verticalCenter: parent.verticalCenter
             artwork: root.artwork
-            logoColor: root.menuOpen || root.contextMenuOpen ? Commons.Color.accent : root.textColor
+            logoColor: Commons.Color.accent
         }
 
         Text {
