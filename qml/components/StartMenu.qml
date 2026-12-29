@@ -387,7 +387,7 @@ PanelWindow {
                     // Search filters applications only. Keep its edges tied to that list.
                     width: appGrid.width
                     height: parent.height
-                    leftPadding: root.px(44)
+                    leftPadding: root.px(38)
                     rightPadding: clearSearch.visible ? clearSearch.width + root.px(10) + (matchCount.visible ? matchCount.width + root.px(8) : 0) : root.px(10)
                     placeholderText: strings.t("start.search")
                     color: Commons.Color.menu.text
@@ -406,22 +406,20 @@ PanelWindow {
                             anchors.bottom: parent.bottom
                             width: parent.width
                             height: Commons.Style.spacing.hairline
-                            visible: search.activeFocus
-                            color: Commons.Util.alpha(Commons.Color.accent, 0.42)
+                            color: search.activeFocus ? Commons.Util.alpha(Commons.Color.accent, 0.5) : Commons.Util.alpha(Commons.Color.menu.text, 0.16)
                         }
                     }
 
-                    Text {
+                    OpticalStatusGlyph {
                         anchors.left: parent.left
-                        width: root.px(44)
-                        height: parent.height
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+                        anchors.leftMargin: root.px(12)
+                        anchors.verticalCenter: parent.verticalCenter
                         text: "󰍉"
-                        textFormat: Text.PlainText
                         color: search.activeFocus ? Commons.Color.accent : Commons.Color.menu.text
-                        font.family: Commons.Style.font.family
-                        font.pixelSize: root.px(17)
+                        fontFamily: Commons.Style.font.family
+                        uiScale: root.uiScale
+                        opticalSize: root.px(16)
+                        opticalPaintedSize: root.px(15)
                     }
 
                     Text {
@@ -605,7 +603,7 @@ PanelWindow {
                             color: appTile.selected ? Commons.Color.menu.selectedText : Commons.Color.menu.text
                             font.weight: appTile.selected ? Font.DemiBold : Font.Normal
                             font.family: Commons.Style.font.menuFamily
-                            font.pixelSize: Commons.Style.font.subtitle
+                            font.pixelSize: Commons.Style.font.bodySmall
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
@@ -641,10 +639,9 @@ PanelWindow {
                             readonly property string hintText: HintLogic.withShortcut(appTile.pinned ? "Unpin from Start" : "Pin to Start", HintLogic.displayShortcut("Ctrl+Space"))
 
                             z: 2
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: root.px(3)
-                            width: root.px(26)
+                            x: Math.min(parent.width - width - root.px(3), appIcon.x + appIcon.width + root.px(1))
+                            y: Math.max(root.px(3), appIcon.y - root.px(4))
+                            width: root.px(24)
                             height: width
                             focusPolicy: Qt.NoFocus
                             hoverEnabled: root.open && root.hoverReady
@@ -823,7 +820,11 @@ PanelWindow {
                 Rectangle {
                     id: omarchyMenuButton
 
-                    width: Math.min(omarchyMenuLabel.implicitWidth + root.px(56), parent.width * 0.44)
+                    readonly property real horizontalPadding: root.px(12)
+                    readonly property real iconGap: root.px(10)
+                    readonly property real chromeWidth: horizontalPadding * 2 + omarchyMenuIcon.width + iconGap
+
+                    width: Math.min(Math.ceil(omarchyMenuLabel.implicitWidth + chromeWidth), parent.width * 0.44)
                     height: parent.height
                     activeFocusOnTab: true
                     readonly property bool tooltipHovered: omarchyMenuPointer.containsMouse
@@ -843,19 +844,20 @@ PanelWindow {
 
                     Row {
                         anchors.left: parent.left
-                        anchors.leftMargin: root.px(12)
+                        anchors.leftMargin: omarchyMenuButton.horizontalPadding
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: root.px(10)
+                        spacing: omarchyMenuButton.iconGap
 
-                        Text {
-                            width: root.px(22)
-                            horizontalAlignment: Text.AlignHCenter
+                        OpticalStatusGlyph {
+                            id: omarchyMenuIcon
+
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰒓"
-                            textFormat: Text.PlainText
-                            font.family: Commons.Style.font.family
-                            font.pixelSize: root.px(17)
                             color: Commons.Color.menu.text
+                            fontFamily: Commons.Style.font.family
+                            uiScale: root.uiScale
+                            opticalSize: root.px(16)
+                            opticalPaintedSize: root.px(15)
                         }
 
                         Text {
@@ -863,7 +865,7 @@ PanelWindow {
 
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Omarchy menu"
-                            width: Math.max(0, Math.min(implicitWidth, omarchyMenuButton.width - root.px(56)))
+                            width: Math.max(0, Math.min(implicitWidth, omarchyMenuButton.width - omarchyMenuButton.chromeWidth))
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
                             color: Commons.Color.menu.text
@@ -888,14 +890,15 @@ PanelWindow {
                 Flickable {
                     id: indicatorStrip
 
-                    width: Math.min(contentWidth, Math.max(0, footer.width - omarchyMenuButton.width - powerButton.width - root.px(32)))
+                    readonly property real availableWidth: Math.max(0, footer.width - omarchyMenuButton.width - powerButton.width - root.px(32))
+
+                    x: Math.round(omarchyMenuButton.width + root.px(16) + Math.max(0, (availableWidth - width) / 2))
+                    width: Math.min(contentWidth, availableWidth)
                     contentWidth: indicatorHost.implicitWidth
                     contentHeight: height
                     interactive: contentWidth > width
                     boundsBehavior: Flickable.StopAtBounds
                     height: root.px(32)
-                    anchors.right: powerButton.left
-                    anchors.rightMargin: root.px(16)
                     anchors.verticalCenter: parent.verticalCenter
                     clip: true
 
@@ -968,8 +971,12 @@ PanelWindow {
                 Rectangle {
                     id: powerButton
 
+                    readonly property real horizontalPadding: root.px(12)
+                    readonly property real iconGap: root.px(10)
+                    readonly property real chromeWidth: horizontalPadding * 2 + powerIcon.width + iconGap
+
                     anchors.right: parent.right
-                    width: Math.min(systemLabel.implicitWidth + root.px(52), parent.width * 0.32)
+                    width: Math.min(Math.ceil(systemLabel.implicitWidth + chromeWidth), parent.width * 0.32)
                     height: root.footerHeight
                     activeFocusOnTab: true
                     readonly property bool tooltipHovered: powerMouse.containsMouse
@@ -990,19 +997,19 @@ PanelWindow {
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
-                        anchors.leftMargin: root.px(12)
-                        spacing: root.px(10)
+                        anchors.leftMargin: powerButton.horizontalPadding
+                        spacing: powerButton.iconGap
 
-                        Text {
-                            width: root.px(18)
+                        OpticalStatusGlyph {
+                            id: powerIcon
+
                             anchors.verticalCenter: parent.verticalCenter
                             text: "⏻"
-                            textFormat: Text.PlainText
                             color: Commons.Color.menu.text
-                            horizontalAlignment: Text.AlignHCenter
-                            font.family: Commons.Style.font.menuFamily
-                            font.pixelSize: Commons.Style.font.title
-                            renderType: Text.NativeRendering
+                            fontFamily: Commons.Style.font.family
+                            uiScale: root.uiScale
+                            opticalSize: root.px(16)
+                            opticalPaintedSize: root.px(15)
                         }
 
                         Text {
@@ -1010,7 +1017,7 @@ PanelWindow {
 
                             anchors.verticalCenter: parent.verticalCenter
                             text: "System"
-                            width: Math.max(0, Math.min(implicitWidth, powerButton.width - root.px(52)))
+                            width: Math.max(0, Math.min(implicitWidth, powerButton.width - powerButton.chromeWidth))
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
                             color: Commons.Color.menu.text

@@ -29,8 +29,8 @@ Start shows the logo in the theme accent color. Search stays above the
 app grid and matches its width. Narrow screens show fewer columns. Short
 screens can use 28-pixel icons. App names wrap to two lines.
 Places has its own heading and scrolls separately.
-The footer groups the status indicators beside System. Hover over Omarchy menu
-or System to see its configured shortcut.
+The footer centers the status indicators between Omarchy menu and System. Hover
+over Omarchy menu or System to see its configured shortcut.
 
 Tray and status icons share Omarchy's painted icon size (12 logical pixels by
 default), inside its icon canvas (16 by default). Theme sizing and Tilelane's
@@ -51,8 +51,8 @@ Colors and fonts come from `qs.Commons` roles. Start uses
 `Commons.Style.cornerRadius` for its outer card. Native menu containers follow
 Omarchy's panel styling. Start rows follow the desktop corner radius up to 4 pixels.
 
-An underline shows when search has focus. Spacing separates the grid,
-Places and the footer.
+A faint underline separates search from the app grid and brightens in the theme
+accent color on focus. Spacing separates the grid, Places and the footer.
 Open tray controls and the clock use an underline. Task buttons also use a
 long underline for the active window or an open menu. A short line marks a
 minimized window. A dot marks an urgent window. The selected app uses the theme’s
