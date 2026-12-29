@@ -18,6 +18,7 @@ public:
         const auto name = id.section('?', 0, 0);
         const auto filename = name == "badge-symbolic" ? "badge-symbolic"
             : name == "dark-neutral-symbolic" ? "dark-neutral-symbolic"
+            : name == "padded-icon" ? "padded-icon.svg"
             : "badge.svg";
         QPixmap pixmap(qEnvironmentVariable("TILELANE_ICON_FIXTURES") + "/" + filename);
         if (requested.isValid()) pixmap = pixmap.scaled(requested, Qt::KeepAspectRatio);

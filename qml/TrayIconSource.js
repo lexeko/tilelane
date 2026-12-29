@@ -300,3 +300,65 @@ function resolveIcon(source, itemId, itemLabel, itemTitle, resolver) {
 function themeSource(source, itemId, itemLabel, itemTitle, resolver) {
     return resolveIcon(source, itemId, itemLabel, itemTitle, resolver).source;
 }
+
+// Compute optical scale and ink center from a 32-bit RGBA pixel buffer so
+// padded app icons (such as 512x512 themed SVGs or 22x22 status icons) match
+// the painted visual extent of OpticalStatusGlyph and BarIconContent.
+function opticalBoundsFromRgba(data, width, height) {
+    const fallback = {
+        scale: 1,
+        centerX: 0.5,
+        centerY: 0.5
+    };
+    const w = Number(width) || 0;
+    const h = Number(height) || 0;
+    if (!data || w <= 0 || h <= 0 || data.length < w * h * 4)
+        return fallback;
+
+    function scan(threshold) {
+        let minX = w;
+        let maxX = -1;
+        let minY = h;
+        let maxY = -1;
+        for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+                if (data[(row + x) * 4 + 3] >= threshold) {
+                    if (x < minX)
+                        minX = x;
+                    if (x > maxX)
+                        maxX = x;
+                    if (y < minY)
+                        minY = y;
+                    if (y > maxY)
+                        maxY = y;
+                }
+            }
+        }
+        return maxX >= minX && maxY >= minY ? {
+            minX: minX,
+            maxX: maxX,
+            minY: minY,
+            maxY: maxY
+        } : null;
+    }
+
+    // Prefer solid visual edges (ignoring soft anti-aliased halos), falling
+    // back to a lower threshold for translucent icons.
+    const box = scan(96) || scan(24);
+    if (!box)
+        return fallback;
+
+    const inkW = box.maxX - box.minX + 1;
+    const inkH = box.maxY - box.minY + 1;
+    const fill = Math.max(inkW / w, inkH / h);
+    if (!isFinite(fill) || fill <= 0)
+        return fallback;
+
+    const scale = Math.min(1.5, Math.max(1.0, 1.0 / fill));
+    return {
+        scale: scale,
+        centerX: (box.minX + box.maxX + 1) / (2 * w),
+        centerY: (box.minY + box.maxY + 1) / (2 * h)
+    };
+}

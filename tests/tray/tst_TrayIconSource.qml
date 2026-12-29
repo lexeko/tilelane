@@ -462,4 +462,45 @@ TestCase {
 
         icon.applicationCatalog = null;
     }
+
+    function test_opticalBoundsCalculation() {
+        function makeRgba(size, x0, y0, x1, y1, alpha) {
+            const buf = new Array(size * size * 4).fill(0);
+            for (let y = y0; y <= y1; y++) {
+                for (let x = x0; x <= x1; x++) {
+                    const offset = (y * size + x) * 4;
+                    buf[offset] = 255;
+                    buf[offset + 1] = 255;
+                    buf[offset + 2] = 255;
+                    buf[offset + 3] = alpha;
+                }
+            }
+            return buf;
+        }
+
+        // Full-bleed icon keeps 1.0 scale and centered origin.
+        const full = TrayIconSource.opticalBoundsFromRgba(makeRgba(32, 0, 0, 31, 31, 255), 32, 32);
+        compare(full.scale, 1);
+        compare(full.centerX, 0.5);
+        compare(full.centerY, 0.5);
+
+        // Padded 24x26 icon inside 32x32 scales by 32/26 and computes exact center.
+        const padded = TrayIconSource.opticalBoundsFromRgba(makeRgba(32, 4, 2, 27, 27, 255), 32, 32);
+        verify(Math.abs(padded.scale - 32 / 26) < 0.001);
+        verify(Math.abs(padded.centerX - 0.5) < 0.001);
+        verify(Math.abs(padded.centerY - (2 + 27 + 1) / 64) < 0.001);
+
+        // Very small artwork clamps to 1.5x so tiny badges never blow up.
+        const tiny = TrayIconSource.opticalBoundsFromRgba(makeRgba(32, 14, 14, 17, 17, 255), 32, 32);
+        compare(tiny.scale, 1.5);
+
+        // Translucent artwork falls back to the lower alpha threshold.
+        const faint = TrayIconSource.opticalBoundsFromRgba(makeRgba(32, 4, 4, 27, 27, 48), 32, 32);
+        verify(Math.abs(faint.scale - 32 / 24) < 0.001);
+
+        // Empty or invalid buffers return safe defaults.
+        const empty = TrayIconSource.opticalBoundsFromRgba(new Array(32 * 32 * 4).fill(0), 32, 32);
+        compare(empty.scale, 1);
+        compare(TrayIconSource.opticalBoundsFromRgba(null, 32, 32).scale, 1);
+    }
 }

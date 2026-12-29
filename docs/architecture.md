@@ -362,8 +362,10 @@ there is no Dropbox-specific enlargement. Slots and hit areas keep their size.
 Compound widgets and text labels retain their native presentation.
 
 Application tray images use the same target size and preserve aspect ratio.
-Their internal transparent padding remains part of the artwork. Theme-source
-validation and symbolic-color handling are unchanged.
+`TrayIcon.qml` samples each loaded image's painted alpha bounds in-process and
+scales/centers padded artwork (clamped up to 1.5×) so padded app SVGs and status
+icons match the painted size of `OpticalStatusGlyph` and `BarIconContent`.
+Theme-source validation and symbolic-color handling are unchanged.
 
 Other native visuals retain their intrinsic size when they fit the full bar
 height; only taller widgets scale down proportionally. Their height includes

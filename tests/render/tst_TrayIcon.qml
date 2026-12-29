@@ -112,4 +112,21 @@ TestCase {
             return Math.abs(neutral.r - 0.5) < 0.03 && Math.abs(neutral.g - 0.5) < 0.03 && Math.abs(neutral.b - 0.5) < 0.03;
         });
     }
+
+    function test_paddedIconScalesToOpticalTarget() {
+        icon.source = "image://icon/padded-icon";
+        background.color = "black";
+        icon.foreground = "white";
+        // padded-icon.svg draws a 40x48 box inside 64x64 (75% height), so
+        // optical bounds should scale it to ~1.33x and fill top/bottom edges.
+        tryVerify(function () {
+            return icon.opticalScale > 1.25 && icon.opticalScale < 1.42;
+        });
+        tryVerify(function () {
+            const picture = grabImage(testCase);
+            const topCenter = sample(picture, 0.5, 0.05);
+            const bottomCenter = sample(picture, 0.5, 0.95);
+            return topCenter.b > 0.8 && bottomCenter.b > 0.8;
+        });
+    }
 }
