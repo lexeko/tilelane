@@ -9,12 +9,19 @@ if [[ -z "${TILELANE_ICON_LIBRARY:-}" ]]; then
   mkdir -p \
     "$bounds_dir/user/icons/hicolor/scalable/apps" \
     "$bounds_dir/sys/icons/hicolor/48x48/apps" \
+    "$bounds_dir/sys/icons/hicolor/symbolic/apps" \
+    "$bounds_dir/sys/icons/hicolor/symbolic/status" \
+    "$bounds_dir/sys/icons/breeze/apps/48" \
     "$bounds_dir/state/omarchy/current/icons" \
     "$bounds_dir/outside/apps"
   printf '<svg/>' > "$bounds_dir/user/icons/hicolor/scalable/apps/app-one.svg"
   printf '<svg/>' > "$bounds_dir/sys/icons/hicolor/48x48/apps/app-one.png"
   printf '<svg/>' > "$bounds_dir/sys/icons/hicolor/48x48/apps/app-two.png"
   printf '<svg/>' > "$bounds_dir/sys/icons/hicolor/48x48/apps/app-three.png"
+  printf '<svg/>' > "$bounds_dir/sys/icons/hicolor/symbolic/apps/app-two.svg"
+  printf '<svg/>' > "$bounds_dir/sys/icons/breeze/apps/48/app-two.svg"
+  printf '<svg/>' > "$bounds_dir/sys/icons/hicolor/symbolic/status/app-two.svg"
+  printf '<svg/>' > "$bounds_dir/sys/icons/hicolor/symbolic/status/status-only-symbolic.svg"
   printf '<svg/>' > "$bounds_dir/state/omarchy/current/icons/themed-link.svg"
   ln -s "$bounds_dir/state/omarchy/current/icons/themed-link.svg" \
     "$bounds_dir/user/icons/hicolor/scalable/apps/themed-link.svg"
@@ -31,6 +38,16 @@ if [[ -z "${TILELANE_ICON_LIBRARY:-}" ]]; then
     printf 'System icon shadowed user icon\n' >&2
     exit 1
   fi
+  grep -Fq "$bounds_dir/sys/icons/hicolor/symbolic/apps/app-two.svg" <<< "$scan_out"
+  if grep -Fq "$bounds_dir/sys/icons/breeze/apps/48/app-two.svg" <<< "$scan_out"; then
+    printf 'Breeze icon shadowed hicolor icon\n' >&2
+    exit 1
+  fi
+  if grep -Fq "$bounds_dir/sys/icons/hicolor/symbolic/status/app-two.svg" <<< "$scan_out"; then
+    printf 'Status icon shadowed app icon\n' >&2
+    exit 1
+  fi
+  grep -Fq "$bounds_dir/sys/icons/hicolor/symbolic/status/status-only-symbolic.svg" <<< "$scan_out"
   grep -Fq "$bounds_dir/user/icons/hicolor/scalable/apps/themed-link.svg" <<< "$scan_out"
   if grep -Fq "dangling.svg" <<< "$scan_out"; then
     printf 'Dangling symlink was indexed\n' >&2
@@ -40,7 +57,7 @@ if [[ -z "${TILELANE_ICON_LIBRARY:-}" ]]; then
     printf 'Symlinked directory outside icon root was traversed\n' >&2
     exit 1
   fi
-  [[ "$(wc -l <<< "$scan_out")" -eq 4 ]]
+  [[ "$(wc -l <<< "$scan_out")" -eq 5 ]]
 
   capped_entries="$(env HOME="$bounds_dir/home" XDG_DATA_HOME="$bounds_dir/user" XDG_DATA_DIRS="$bounds_dir/sys" \
     TILELANE_ICON_SCAN_MAX_ENTRIES=2 bash "$repo_dir/scripts/application-icons")"

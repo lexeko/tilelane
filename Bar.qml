@@ -69,6 +69,7 @@ Item {
     property bool centerHoverRevealSuppressed: false
     property alias windowModel: globalWindows
     property alias workspaceModel: globalWorkspaces
+    property alias applicationCatalog: globalApplications
     property alias nativeIpcRegistry: nativeIpc
     readonly property alias systemUpdateHost: sharedSystemUpdate
 
@@ -548,7 +549,7 @@ Item {
     }
 
     ApplicationCatalog {
-        id: applicationCatalog
+        id: globalApplications
 
         omarchyPath: root.omarchyPath
         appLibrary: root.shell ? root.shell.appLibrary : null
@@ -665,7 +666,7 @@ Item {
             if (action === "right")
                 return taskbarPinnedApplications.move(desktopId, 1) ? "queued" : "unchanged";
             if (action === "launch")
-                return applicationCatalog.launch(desktopId) ? "launched" : "not-found";
+                return globalApplications.launch(desktopId) ? "launched" : "not-found";
             return "unsupported";
         }
 
@@ -790,12 +791,12 @@ Item {
         }
 
         function applicationIndexCount(): string {
-            return String(applicationCatalog.applicationIndex.length);
+            return String(globalApplications.applicationIndex.length);
         }
 
         function startSearch(query: string): string {
             const started = Date.now();
-            const results = applicationCatalog.search(query);
+            const results = globalApplications.search(query);
             return JSON.stringify({
                 "count": results.length,
                 "elapsedMs": Date.now() - started
@@ -974,8 +975,8 @@ Item {
 
             sourceModel: screenWindows.model
             sourceRevision: screenWindows.revision
-            applicationCatalog: applicationCatalog
-            applicationRevision: applicationCatalog.revision
+            applicationCatalog: globalApplications
+            applicationRevision: globalApplications.revision
             minimizedOrigins: globalActions.fallbackOrigins
         }
 
@@ -989,7 +990,7 @@ Item {
             id: startMenu
 
             targetScreen: barWindow.screen
-            applicationCatalog: applicationCatalog
+            applicationCatalog: globalApplications
             pinnedApplications: startPinnedApplications
             bar: root
             barWidgetRegistry: root.barWidgetRegistry
@@ -1069,7 +1070,7 @@ Item {
                 globalWorkspaces.reorder(tasks.workspacePath(source, target), screenWindows.monitorName, globalActions.fallbackOrigins);
             }
             actions: globalActions
-            applicationCatalog: applicationCatalog
+            applicationCatalog: globalApplications
             pinnedApplications: taskbarPinnedApplications
             bar: root
             barHeight: root.barHeight

@@ -13,9 +13,10 @@ void main() {
     vec4 pixel = texture(source, qt_TexCoord0);
     float high = max(pixel.r, max(pixel.g, pixel.b));
     float low = min(pixel.r, min(pixel.g, pixel.b));
-    // Saturation is unchanged by premultiplied alpha. Keep colored badges,
-    // but tint neutral pixels so they remain visible on either theme.
-    float saturation = (high - low) / max(high, 0.00001);
-    float keepColor = smoothstep(0.05, 0.20, saturation);
+    // Measure unpremultiplied chroma so dark cool-neutral theme inks
+    // (such as Breeze #232629 and Adwaita #2e3436) tint cleanly to the
+    // foreground while saturated status badges keep their color.
+    float chroma = (high - low) / max(pixel.a, 0.00001);
+    float keepColor = smoothstep(0.08, 0.22, chroma);
     fragColor = mix(foreground * pixel.a, pixel, keepColor) * qt_Opacity;
 }

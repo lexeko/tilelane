@@ -232,17 +232,22 @@ command execution. No permanent window rule is installed.
 ## Tray and native panels
 
 `TrayIcon.qml` accepts only bounded theme icon names through `TrayIconSource.js`.
-It rebuilds provider URLs, discarding application-supplied `IconThemePath` and
-fallback parameters. File paths, other URL schemes, and opaque Quickshell
-pixmap handles use a generic application icon. Quickshell can resolve
-file-backed named overlays through these handles. Custom private artwork and
-pixmap-only icons therefore use the generic icon; tray actions remain available.
-Roam is a narrow exception: when its SNI id matches the observed status-icon
-form, Tilelane requests the fixed installed `roam` theme icon instead of its
-pixmap. A helper reads its bounded raw D-Bus pixmap outside the shell and
-returns only whether the top-right red unread dot is present. A source change
-triggers a new read and Tilelane draws the dot over the installed icon. Other
-opaque handles still receive the generic icon.
+It discards application-supplied `IconThemePath`, fallback parameters, file paths,
+other URL schemes, and opaque Quickshell pixmap handles. Quickshell can resolve
+file-backed named overlays through those handles.
+
+Validated theme names resolve first through `ApplicationCatalog`'s trusted XDG
+icon index (`scripts/application-icons`), which prefers user theme overrides and
+`Adwaita`/`AdwaitaLegacy`/`hicolor` over unrelated fallback themes such as `breeze`
+and reloads when `$XDG_STATE_HOME/omarchy/current/icons.revision` changes. Theme
+names absent from the app/device/`hicolor` status index fall back to `image://icon/`.
+When a tray item supplies only a pixmap, a file path, or a private icon name missing
+from installed themes, `TrayIconSource.js` resolves the app's validated icon name
+from installed `.desktop` entries via `ApplicationCatalog` (with narrow static
+fallbacks when no desktop entry matches) before falling back to the trusted
+`application-x-executable` icon. Roam keeps a bounded out-of-shell D-Bus pixmap
+probe (`scripts/roam-tray-badge`) that reports only whether its top-right red
+unread dot is present, and Tilelane draws the dot over the installed icon.
 
 Installed icon themes and Qt's configured theme search paths are trusted. This
 guard prevents tray applications from selecting arbitrary files for decoding;
@@ -252,10 +257,12 @@ use. Do not forward an external tray source directly to `Image`, including as a
 fallback. The tray context menu displays labels and checkmarks, not external
 menu icons.
 
-`TrayIcon.qml` tints neutral pixels in symbolic theme icons. It preserves
-colored badges with the shader in `qml/shaders`. Full-color icons and native
-Omarchy controls keep their existing rendering. The shader source and build
-instructions ship with its compiled file.
+`TrayIcon.qml` tints neutral pixels in symbolic icons (detected from the resolved
+icon name) using unpremultiplied chroma in `qml/shaders/tray-symbolic.frag` so
+dark cool-neutral theme inks (such as Breeze `#232629` and Adwaita `#2e3436`)
+match the bar text color while colored status badges keep their color. Full-color
+icons and native Omarchy controls keep their existing rendering. The shader source
+and build instructions ship with its compiled file.
 
 `TrayArea.qml` uses Quickshell's StatusNotifier model. Left-click activates
 an item or opens its menu when the item is menu-only. Right-click opens its

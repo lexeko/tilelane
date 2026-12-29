@@ -85,6 +85,33 @@ QtObject {
         return url;
     }
 
+    function trustedIconUrl(iconName) {
+        const value = String(iconName || "");
+        if (!value || value.length > 128 || !/^[A-Za-z0-9]/.test(value) || /[^A-Za-z0-9_.-]/.test(value))
+            return "";
+        const found = iconIndex[value];
+        if (typeof found === "string" && found !== "")
+            return indexedIconUrl(found);
+        if (appLibrary && typeof appLibrary.iconSource === "function") {
+            const provided = String(appLibrary.iconSource(value) || "");
+            if (value === "application-x-executable")
+                return provided;
+            const generic = String(appLibrary.iconSource("") || "");
+            if (provided !== "" && provided !== generic)
+                return provided;
+        }
+        return "";
+    }
+
+    function hasThemeIcon(iconName) {
+        const value = String(iconName || "");
+        if (!value || value.length > 128 || !/^[A-Za-z0-9]/.test(value) || /[^A-Za-z0-9_.-]/.test(value))
+            return false;
+        if (trustedIconUrl(value) !== "")
+            return true;
+        return Quickshell.iconPath(value, true) !== "";
+    }
+
     function iconSource(iconName) {
         const value = String(iconName || "");
         if (appLibrary && typeof appLibrary.iconSource === "function") {

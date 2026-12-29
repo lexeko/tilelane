@@ -16,7 +16,9 @@ public:
         requests->insert("last", provider + "/" + id);
         requests->insert("count", requests->value("count").toInt() + 1);
         const auto name = id.section('?', 0, 0);
-        const auto filename = name == "badge-symbolic" ? "badge-symbolic" : "badge.svg";
+        const auto filename = name == "badge-symbolic" ? "badge-symbolic"
+            : name == "dark-neutral-symbolic" ? "dark-neutral-symbolic"
+            : "badge.svg";
         QPixmap pixmap(qEnvironmentVariable("TILELANE_ICON_FIXTURES") + "/" + filename);
         if (requested.isValid()) pixmap = pixmap.scaled(requested, Qt::KeepAspectRatio);
         if (size) *size = pixmap.size();

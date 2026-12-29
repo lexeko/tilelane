@@ -60,7 +60,7 @@ scan_paths() {
   # while skipping dangling links and directories.
   for directory in "${icon_dirs[@]}"; do
     find -H "$directory" -maxdepth 5 \
-      \( -path '*/apps/*' -o -path '*/devices/*' \) \
+      \( -path '*/apps/*' -o -path '*/devices/*' -o -path '*/hicolor/*/status/*' \) \
       -xtype f \( -name '*.svg' -o -name '*.png' -o -name '*.xpm' \) \
       -print 2>/dev/null || true
     printf '\n'
@@ -104,6 +104,7 @@ BEGIN {
   else if (lower ~ /\.png$/) ext_rank = 1
   else ext_rank = 0
 
+  ctx = (path ~ /\/status\//) ? 1 : 0
   tier = (path ~ /\/(Adwaita|AdwaitaLegacy|hicolor)\//) ? 0 : (path ~ /\/HighContrast\//) ? 2 : 1
   sz = 0
   if (ext_rank == 1 && match(path, /\/[0-9]+x[0-9]+[@\/]/)) {
@@ -115,6 +116,7 @@ BEGIN {
     order[++count] = name
     best[name] = path
     best_dir[name] = dir
+    best_ctx[name] = ctx
     best_ext[name] = ext_rank
     best_tier[name] = tier
     best_sz[name] = sz
@@ -122,17 +124,23 @@ BEGIN {
   }
 
   # Earlier XDG root always wins (user icon overrides beat system icons).
+  # Within a root, app/device icons beat hicolor status icons so status entries
+  # never shadow application icons.
   if (dir > best_dir[name]) next
   better = 0
   if (dir < best_dir[name]) better = 1
-  else if (ext_rank > best_ext[name]) better = 1
-  else if (ext_rank == best_ext[name]) {
-    if (tier < best_tier[name]) better = 1
-    else if (tier == best_tier[name] && sz > best_sz[name]) better = 1
+  else if (ctx < best_ctx[name]) better = 1
+  else if (ctx == best_ctx[name]) {
+    if (ext_rank > best_ext[name]) better = 1
+    else if (ext_rank == best_ext[name]) {
+      if (tier < best_tier[name]) better = 1
+      else if (tier == best_tier[name] && sz > best_sz[name]) better = 1
+    }
   }
   if (better) {
     best[name] = path
     best_dir[name] = dir
+    best_ctx[name] = ctx
     best_ext[name] = ext_rank
     best_tier[name] = tier
     best_sz[name] = sz

@@ -9,10 +9,33 @@ Item {
     required property string source
     property string trayItemId: ""
     property string trayItemLabel: ""
+    property string trayItemTitle: ""
+    property var applicationCatalog: null
     required property real iconSize
     required property color foreground
-    readonly property string safeSource: TrayIconSource.themeSource(source, trayItemId, trayItemLabel)
-    readonly property bool symbolic: safeSource.split("?")[0].endsWith("-symbolic")
+    readonly property var resolvedIcon: {
+        const catalog = root.applicationCatalog;
+        if (!catalog)
+            return TrayIconSource.resolveIcon(source, trayItemId, trayItemLabel, trayItemTitle, null);
+        // Track catalog updates so tray icons refresh after initial scan,
+        // package installs, and live Omarchy icon-theme changes.
+        catalog.revision;
+        catalog.indexRevision;
+        catalog.iconThemeRevision;
+        catalog.iconIndex;
+        return TrayIconSource.resolveIcon(source, trayItemId, trayItemLabel, trayItemTitle, {
+            entries: catalog.entries || [],
+            trustedUrl: function (name) {
+                return typeof catalog.trustedIconUrl === "function" ? catalog.trustedIconUrl(name) : "";
+            },
+            hasThemeIcon: function (name) {
+                return typeof catalog.hasThemeIcon === "function" ? catalog.hasThemeIcon(name) : true;
+            }
+        });
+    }
+    readonly property string safeSource: resolvedIcon.source
+    readonly property string resolvedIconName: resolvedIcon.iconName
+    readonly property bool symbolic: resolvedIcon.symbolic
     readonly property bool roamPixmap: /^Roam_status_icon_[0-9]{1,6}$/.test(trayItemId) && /^image:\/\/(?:qspixmap|qsimage)\//.test(source)
     readonly property string badgeProbePath: decodeURIComponent(String(Qt.resolvedUrl("../../scripts/roam-tray-badge")).replace(/^file:\/\//, ""))
     property bool roamUnread: false

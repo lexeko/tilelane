@@ -69,8 +69,10 @@ Third-party widgets retain their own controls and may use different styling.
 ## Application tray
 
 Application tray icons appear in the tray drawer. Tilelane uses installed theme
-icons. Apps that supply only their own image files or raw images show a generic
-app icon. Their tooltips, menus, clicks, and scrolling still work.
+icons and follows your Omarchy icon theme. When an app supplies only a raw image
+or a private file path, Tilelane shows its installed desktop icon instead, or a
+generic app icon when none is installed. Tooltips, menus, clicks, and scrolling
+still work.
 
 Roam uses its installed icon with a red badge when messages are unread.
 Other changes to Roam's tray artwork are not shown.

@@ -211,11 +211,11 @@ TestCase {
                 expected: "image://icon/chromium?fallback=application-x-executable"
             },
             {
-                tag: "Brave pixmap uses brave-browser icon",
+                tag: "Brave pixmap uses brave-desktop icon",
                 input: "image://qsimage/1/2",
                 itemId: "chrome_status_icon_1",
                 itemLabel: "Brave",
-                expected: "image://icon/brave-browser?fallback=application-x-executable"
+                expected: "image://icon/brave-desktop?fallback=application-x-executable"
             },
             {
                 tag: "Chrome identity cannot forward a path",
@@ -314,5 +314,152 @@ TestCase {
             {},
             []])
             compare(TrayIconSource.themeSource(source), "image://icon/application-x-executable");
+    }
+
+    function test_catalogAndDesktopEntryResolution() {
+        const entries = [
+            {
+                id: "brave-browser",
+                name: "Brave",
+                startupClass: "brave-browser",
+                icon: "brave-desktop"
+            },
+            {
+                id: "dropbox",
+                name: "Dropbox",
+                startupClass: "dropbox",
+                icon: "dropbox"
+            },
+            {
+                id: "md.obsidian.Obsidian",
+                name: "Obsidian",
+                startupClass: "obsidian",
+                icon: "obsidian"
+            },
+            {
+                id: "org.telegram.desktop",
+                name: "Telegram Desktop",
+                startupClass: "org.telegram.desktop",
+                icon: "org.telegram.desktop"
+            },
+            {
+                id: "evil-path-app",
+                name: "Evil Path App",
+                startupClass: "evil-path-app",
+                icon: "/tmp/should-never-load.svg"
+            }
+        ];
+        const indexed = {
+            "brave-desktop": "file:///user/icons/hicolor/scalable/apps/brave-desktop.svg?theme=1",
+            "org.telegram.desktop-mute-symbolic": "file:///usr/share/icons/hicolor/symbolic/apps/org.telegram.desktop-mute-symbolic.svg",
+            "dropbox": "file:///user/icons/hicolor/scalable/apps/dropbox.svg?theme=1",
+            "obsidian": "file:///usr/share/icons/hicolor/512x512/apps/obsidian.png",
+            "application-x-executable": "file:///user/icons/hicolor/scalable/apps/application-x-executable.svg?theme=1"
+        };
+        const themedOnly = {
+            "network-vpn-symbolic": true
+        };
+        const resolver = {
+            entries: entries,
+            trustedUrl: function (name) {
+                return indexed[name] || "";
+            },
+            hasThemeIcon: function (name) {
+                return Boolean(indexed[name] || themedOnly[name]);
+            }
+        };
+
+        // Brave pixmap matches installed brave-browser.desktop -> brave-desktop.
+        const brave = TrayIconSource.resolveIcon("image://qspixmap/1/2", "chrome_status_icon_1", "Brave", "", resolver);
+        compare(brave.source, indexed["brave-desktop"]);
+        compare(brave.iconName, "brave-desktop");
+        compare(brave.symbolic, false);
+
+        // Telegram symbolic icon prefers trusted hicolor index over qtengine/breeze and stays symbolic.
+        const telegram = TrayIconSource.resolveIcon("image://icon/org.telegram.desktop-mute-symbolic", "TelegramDesktop", "Telegram Desktop (23)", "TelegramDesktop", resolver);
+        compare(telegram.source, indexed["org.telegram.desktop-mute-symbolic"]);
+        compare(telegram.iconName, "org.telegram.desktop-mute-symbolic");
+        compare(telegram.symbolic, true);
+
+        // Private IconThemePath icon missing from system themes falls back to installed desktop entry.
+        const dropbox = TrayIconSource.resolveIcon("image://icon/dropboxstatus-idle?path=/opt/dropbox/images", "dropbox-client-1912", "", "dropbox", resolver);
+        compare(dropbox.source, indexed["dropbox"]);
+        compare(dropbox.iconName, "dropbox");
+        compare(dropbox.symbolic, false);
+
+        // Unlisted pixmap-only app resolves automatically via reverse-DNS desktop entry.
+        const obsidian = TrayIconSource.resolveIcon("image://qspixmap/9/1", "obsidian_1", "Obsidian", "", resolver);
+        compare(obsidian.source, indexed["obsidian"]);
+        compare(obsidian.iconName, "obsidian");
+        compare(obsidian.symbolic, false);
+
+        // Status-only icon not in app index keeps sanitized image://icon/ lookup.
+        const vpn = TrayIconSource.resolveIcon("image://icon/network-vpn-symbolic?path=/tmp/bad", "vpn", "VPN", "", resolver);
+        compare(vpn.source, "image://icon/network-vpn-symbolic?fallback=application-x-executable");
+        compare(vpn.symbolic, true);
+
+        // Truly unknown app prefers indexed fallback over Adwaita's broken clipPath SVG.
+        const unknown = TrayIconSource.resolveIcon("image://qspixmap/3/4", "unknown-tray", "Unknown", "", resolver);
+        compare(unknown.source, indexed["application-x-executable"]);
+        compare(unknown.iconName, "application-x-executable");
+        compare(unknown.symbolic, false);
+
+        // Desktop entry with an absolute path in Icon= is rejected cleanly.
+        const evil = TrayIconSource.resolveIcon("image://qspixmap/5/6", "evil-path-app", "Evil Path App", "", resolver);
+        compare(evil.source, indexed["application-x-executable"]);
+        compare(evil.iconName, "application-x-executable");
+    }
+
+    QtObject {
+        id: mockCatalog
+
+        property int revision: 0
+        property int indexRevision: 0
+        property int iconThemeRevision: 0
+        property var entries: [
+            {
+                id: "brave-browser",
+                name: "Brave",
+                startupClass: "brave-browser",
+                icon: "brave-desktop"
+            }
+        ]
+        property var iconIndex: ({
+                "brave-desktop": "/tmp/brave-desktop.svg"
+            })
+
+        function trustedIconUrl(name) {
+            if (!iconIndex[name])
+                return "";
+            return "image://icon/" + name + "?rev=" + iconThemeRevision;
+        }
+
+        function hasThemeIcon(name) {
+            return Boolean(iconIndex[name]);
+        }
+    }
+
+    function test_trayIconUpdatesWithCatalogRevisions() {
+        icon.applicationCatalog = mockCatalog;
+        icon.trayItemId = "chrome_status_icon_1";
+        icon.trayItemLabel = "Brave";
+        icon.source = "image://qspixmap/1/2";
+        compare(icon.resolvedIconName, "brave-desktop");
+        compare(icon.safeSource, "image://icon/brave-desktop?rev=0");
+        compare(icon.symbolic, false);
+
+        mockCatalog.iconThemeRevision = 1;
+        compare(icon.safeSource, "image://icon/brave-desktop?rev=1");
+
+        icon.trayItemId = "TelegramDesktop";
+        icon.trayItemLabel = "Telegram Desktop (5)";
+        mockCatalog.iconIndex = {
+            "org.telegram.desktop-mute-symbolic": "/usr/share/icons/hicolor/symbolic/apps/org.telegram.desktop-mute-symbolic.svg"
+        };
+        icon.source = "image://icon/org.telegram.desktop-mute-symbolic";
+        compare(icon.resolvedIconName, "org.telegram.desktop-mute-symbolic");
+        compare(icon.symbolic, true);
+
+        icon.applicationCatalog = null;
     }
 }

@@ -63,6 +63,38 @@ TestCase {
         verify(Math.abs(translucent.g - expectedGreen) < 0.02);
     }
 
+    function test_darkNeutralSymbolicInksAreTinted_data() {
+        return [
+            {
+                "tag": "dark theme",
+                "foreground": "#a9b1d6",
+                "background": "#1a1b26"
+            },
+            {
+                "tag": "light theme",
+                "foreground": "#202020",
+                "background": "white"
+            }
+        ];
+    }
+
+    function test_darkNeutralSymbolicInksAreTinted(data) {
+        icon.source = "image://icon/dark-neutral-symbolic";
+        icon.foreground = data.foreground;
+        background.color = data.background;
+        tryVerify(function () {
+            const picture = grabImage(testCase);
+            return sample(picture, 0.25, 0.25) == icon.foreground;
+        });
+        const picture = grabImage(testCase);
+        // Breeze #232629, Adwaita #2e3436, and Breeze #31363b all tint to foreground.
+        compare(sample(picture, 0.25, 0.25), icon.foreground);
+        compare(sample(picture, 0.75, 0.25), icon.foreground);
+        compare(sample(picture, 0.25, 0.75), icon.foreground);
+        // Saturated status badge stays red.
+        compare(sample(picture, 0.75, 0.75), Qt.rgba(242 / 255, 60 / 255, 52 / 255, 1));
+    }
+
     function test_fullColorIconIsUntouched() {
         icon.source = "image://icon/badge";
         tryVerify(function () {
