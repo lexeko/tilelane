@@ -28,7 +28,9 @@ Omarchy's spacing and font scale. Output scale changes physical rendering.
 Start shows the logo in the theme accent color. Search stays above the
 app grid and matches its width. Narrow screens show fewer columns. Short
 screens can use 28-pixel icons. App names wrap to two lines.
-Places has its own heading and scrolls separately.
+Places has its own heading and scrolls separately. Places rows use Folio's
+24-unit line icons so their stroke weight and corners match Files and the
+desktop corner radius.
 The footer centers the status indicators between Omarchy menu and System. Hover
 over Omarchy menu or System to see its configured shortcut.
 

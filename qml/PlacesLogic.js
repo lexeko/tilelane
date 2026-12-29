@@ -134,3 +134,30 @@ function combined(primary, pinned) {
     }
     return result;
 }
+
+function folioGlyphName(iconName) {
+    switch (String(iconName || "")) {
+    case "user-home-symbolic":
+        return "home";
+    case "user-trash-symbolic":
+        return "trash";
+    case "document-open-recent-symbolic":
+        return "recent";
+    case "starred-symbolic":
+        return "starred";
+    case "network-workgroup-symbolic":
+        return "tailnet";
+    case "folder-documents-symbolic":
+        return "documents";
+    case "folder-download-symbolic":
+        return "downloads";
+    case "folder-music-symbolic":
+        return "music";
+    case "folder-pictures-symbolic":
+        return "pictures";
+    case "folder-videos-symbolic":
+        return "videos";
+    default:
+        return "folder";
+    }
+}

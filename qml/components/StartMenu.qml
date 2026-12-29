@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import "../HintLogic.js" as HintLogic
+import "../PlacesLogic.js" as PlacesLogic
 import "../StartLogic.js" as StartLogic
 import "../models"
 import qs.Commons as Commons
@@ -748,19 +749,15 @@ PanelWindow {
                             anchors.rightMargin: root.px(10)
                             spacing: root.px(10)
 
-                            ToolButton {
+                            PlaceIcon {
                                 id: placeIcon
 
                                 width: root.px(18)
                                 height: width
                                 anchors.verticalCenter: parent.verticalCenter
-                                padding: 0
-                                focusPolicy: Qt.NoFocus
-                                icon.name: String(placeRow.modelData.iconName || "folder-symbolic")
-                                icon.width: root.px(16)
-                                icon.height: root.px(16)
-                                icon.color: Commons.Color.menu.text
-                                background: null
+                                glyphName: PlacesLogic.folioGlyphName(placeRow.modelData.iconName)
+                                color: Commons.Color.menu.text
+                                rounded: Commons.Style.cornerRadius > 0
                             }
 
                             Text {
