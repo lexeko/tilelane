@@ -27,19 +27,30 @@ Drop outside the task area to cancel.
 
 The task area follows Start, the workspace switcher and pinned apps.
 Configured status widgets appear to their right. The clock comes last when
-enabled.
+enabled and stays fixed on the right edge.
+
+Drag a status icon to change its order. You can reorder icons within a group,
+move them between the controls and information groups, or drop them into the
+tray drawer and drag them back out. Drop outside the status area to cancel.
+The clock cannot be moved, and other icons always stay to its left.
+
+Reordering writes directly to Omarchy's standard `bar.layout` sections in
+`shell.json`, including `bar.layout.tray` for widgets tucked into the tray
+drawer. Switching between Tilelane and Omarchy's standard bar keeps your
+widget order and per-widget settings without adding Tilelane-only layout keys.
 
 Omarchy's layout sections map to Tilelane's status area in this order:
 
 1. Widgets from `left`, followed by widgets from `right`.
 2. Widgets from `centerBegin`, `center`, and `centerEnd`, in that order.
 3. The clock, regardless of its configured section.
+4. Widgets from `tray`, inside the application tray drawer.
 
 Order within each group follows your configuration. Tilelane supplies its own
 menu and workspace controls, so it skips Omarchy's menu and workspace widgets.
 Start contains the indicators instead of placing them in the status area.
 
-For example, move Volume before Bluetooth:
+You can also reorder from the terminal. For example, move Volume before Bluetooth:
 
 ```sh
 omarchy bar move omarchy.audio --section right --before omarchy.bluetooth
@@ -68,7 +79,15 @@ Third-party widgets retain their own controls and may use different styling.
 
 ## Application tray
 
-Application tray icons appear in the tray drawer. Tilelane uses installed theme
+Application tray icons appear in the tray drawer. Hover the tray arrow to open
+the drawer. Click or right-click the arrow to pin icons so they stay visible on
+the taskbar, or hide icons you do not want to see. You can also drag a tray app
+icon out of the drawer to pin it, drag pinned icons to reorder them, or drag a
+pinned icon back onto the arrow or drawer to unpin it. Pin and hide choices are
+saved in Omarchy's standard `omarchy.tray` entry (`pinned` and `hidden`) in
+`shell.json`.
+
+Tilelane uses installed theme
 icons and follows your Omarchy icon theme. When an app supplies only a raw image
 or a private file path, Tilelane shows its installed desktop icon instead, or a
 generic app icon when none is installed. Tooltips, menus, clicks, and scrolling

@@ -267,7 +267,13 @@ and build instructions ship with its compiled file.
 `TrayArea.qml` uses Quickshell's StatusNotifier model. Left-click activates
 an item or opens its menu when the item is menu-only. Right-click opens its
 context menu. Middle-click requests secondary activation. Wheel input goes
-to the tray item.
+to the tray item. Hovering the tray arrow reveals the collapsible drawer
+(unpinned app icons plus widgets configured in `bar.layout.tray`). Clicking or
+right-clicking the arrow opens `TrayManageMenu.qml` to pin or hide tray app
+icons using Omarchy's standard `pinned` and `hidden` fields on `omarchy.tray`.
+Users can also drag tray app icons out of the drawer to pin them, drag pinned
+icons to reorder them, or drag them back into the drawer to unpin them. Pinned
+app icons stay visible beside the drawer.
 
 The tray opens after a 200 ms hover delay and collapses after a 120 ms delay.
 Its drawer width is capped at 300 scaled pixels, or 120 in compact mode.
@@ -287,16 +293,27 @@ concurrent checks against the same package database producing different icons
 on different monitors. Other native widgets keep their per-monitor hosts.
 
 `StatusWidgetModel.qml` joins configured widgets into the right-hand status
-area. From left to right, it places the left/right section controls, the center
-sections' information widgets (`centerBegin`, `center`, and `centerEnd`), and
-the clock in separate groups. It preserves configured item order within each
-group and keeps the clock at the right edge.
+area and the tray drawer. From left to right on the bar, it places the
+left/right section controls, the center sections' information widgets
+(`centerBegin`, `center`, and `centerEnd`), and the clock in separate groups.
+Widgets configured in `bar.layout.tray` load inside `TrayArea.qml`'s drawer.
+It preserves configured item order within each group and keeps the clock fixed
+at the right edge.
 Spacing follows these display groups rather than the source sections.
 It includes only entries present in the injected `barWidgetRegistry`. The
 standard menu, workspace, and indicator entries are excluded because Tilelane
 supplies those surfaces itself. A registry entry alone does not add an icon;
 the widget must also be configured in the layout. Settings merge registry
 defaults with that entry's inline values.
+
+`StatusDragController.qml` and `RightStatus.qml` handle drag-and-drop
+reordering of status widgets. Dragging opens an animated drop spacer and shows
+a non-interactive ghost overlay (`StatusDragGhostPanel`), and automatically
+opens the tray drawer so widgets can be moved into or out of `bar.layout.tray`.
+The clock is excluded from dragging and drop targets so it always stays last on
+the right. Committing a drop mutates Omarchy's standard `bar.layout` arrays via
+`shell.mutateShellConfig`, preserving inline widget settings and untouched
+entries. Dropping outside the status area cancels without modifying settings.
 
 Model rows use stable widget/occurrence keys. Reordering moves existing rows;
 settings edits update them in place. Removing a layout entry or disabling its

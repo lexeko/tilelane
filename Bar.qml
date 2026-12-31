@@ -52,8 +52,16 @@ Item {
     readonly property bool transparent: background.a < 1
     readonly property bool reducedMotion: tilelaneSettings.values.reducedMotion
     readonly property bool foregroundAnimationEnabled: !reducedMotion
-    readonly property bool traySectionDragActive: false
-    readonly property bool traySectionPopoutOpen: false
+    readonly property alias statusDrag: statusDragController
+    readonly property bool traySectionDragActive: statusDragController.traySectionDragActive
+    readonly property bool traySectionPopoutOpen: {
+        statusViews;
+        for (let index = 0; index < statusViews.length; index++) {
+            if (statusViews[index] && statusViews[index].traySectionPopoutOpen)
+                return true;
+        }
+        return false;
+    }
     readonly property var layoutConfig: barConfig && barConfig.layout ? barConfig.layout : ({})
     property var activePopout: null
     property var startMenus: []
@@ -78,7 +86,7 @@ Item {
     HostedBarWidget {
         id: sharedSystemUpdate
         moduleName: "omarchy.system-update"
-        registry: StatusWidgetLogic.records(root.barConfig, root.barWidgetRegistry ? root.barWidgetRegistry.widgets : {}).some(entry => entry.widgetId === "omarchy.system-update") ? root.barWidgetRegistry : null
+        registry: StatusWidgetLogic.hasConfiguredWidget(root.barConfig, root.barWidgetRegistry ? root.barWidgetRegistry.widgets : {}, "omarchy.system-update") ? root.barWidgetRegistry : null
         bar: root
         settings: root.barWidgetSettings("omarchy.system-update")
         fallbackEntryPoint: "SystemUpdate.qml"
@@ -525,6 +533,15 @@ Item {
         pluginId: root.manifest ? root.manifest.id : "io.github.lexeko.tilelane"
     }
 
+    StatusDragController {
+        id: statusDragController
+
+        bar: root
+        shell: root.shell
+        barConfig: root.barConfig
+        barWidgetRegistry: root.barWidgetRegistry
+    }
+
     TipController {
         id: tipController
 
@@ -868,7 +885,7 @@ Item {
 
         function trayToggle(screenName: string): string {
             const view = root.statusViewFor(screenName);
-            if (!view || !view.tray || view.tray.itemCount === 0)
+            if (!view || !view.tray || !view.tray.visible)
                 return "not-found";
             view.tray.toggle();
             return view.tray.expanded ? "opened" : "closed";
@@ -921,6 +938,63 @@ Item {
                 required property var modelData
 
                 screen: modelData
+            }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        delegate: Component {
+            StatusDragGhostPanel {
+                required property var modelData
+
+                screen: modelData
+                ghostScreen: modelData
+            }
+        }
+    }
+
+    component StatusDragGhostPanel: PanelWindow {
+        id: ghostWindow
+
+        required property var ghostScreen
+        readonly property bool active: statusDragController.active && statusDragController.sameScreen(statusDragController.dragScreen, ghostScreen)
+
+        visible: active && statusDragController.extent > 0
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        surfaceFormat.opaque: false
+        WlrLayershell.namespace: "tilelane-drag-ghost"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        mask: Region {}
+
+        Rectangle {
+            visible: ghostWindow.active
+            x: Math.round(statusDragController.screenX - statusDragController.offsetX)
+            y: Math.round(statusDragController.screenY - statusDragController.offsetY)
+            width: statusDragController.extent
+            height: statusDragController.dragHeight
+            radius: Math.min(root.barScale * 4, Math.min(width, height) / 2)
+            color: root.background
+            border.width: 1
+            border.color: Commons.Util.alpha(Commons.Color.bar.text, 0.45)
+
+            Image {
+                anchors.fill: parent
+                source: statusDragController.imageUrl
+                fillMode: Image.Stretch
+                smooth: true
+                opacity: 0.88
             }
         }
     }
@@ -1048,6 +1122,7 @@ Item {
             rightHitPadding: anchors.rightMargin
             anchors.verticalCenter: parent.verticalCenter
             bar: root
+            barWindow: barWindow
             barWidgetRegistry: root.barWidgetRegistry
             barConfig: root.barConfig
             screenName: barWindow.screen ? String(barWindow.screen.name || "") : ""

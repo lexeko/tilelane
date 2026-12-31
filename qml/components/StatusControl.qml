@@ -15,6 +15,7 @@ Rectangle {
     property string accessibleName: hintText
     property string accessibleDescription: ""
     property bool opened: false
+    property bool dragPressed: false
     // Native components keep their own pointer/wheel handlers. The common
     // control remains behind them for keyboard and bottom-edge activation.
     property bool nativeInput: false
@@ -62,7 +63,7 @@ Rectangle {
     height: implicitHeight
     radius: px(4)
     border.width: 0
-    color: pointer.pressed ? pressedColor : tooltipHovered || activeFocus ? hoverColor : "transparent"
+    color: pointer.pressed || dragPressed ? pressedColor : tooltipHovered || activeFocus ? hoverColor : "transparent"
     activeFocusOnTab: visible && enabled
 
     Accessible.role: Accessible.Button

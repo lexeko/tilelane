@@ -15,8 +15,15 @@ Item {
     property bool compact: false
     property string screenName: ""
     property bool excludeDropbox: false
+    property bool dragPressed: false
+    property bool hasTrayWidgets: false
+    property real hostedSectionWidth: 0
+    property bool traySectionDragActive: false
+    property bool traySectionPopoutOpen: false
+    property bool trayDropInto: false
     readonly property var item: componentLoader.item
     readonly property var widgetItem: item
+    readonly property bool panelOpened: !!widgetItem && widgetItem.opened === true
 
     implicitWidth: widgetItem && widgetItem.visible ? widgetItem.implicitWidth : 0
     implicitHeight: widgetItem ? widgetItem.implicitHeight : uiScale * 32
@@ -48,6 +55,14 @@ Item {
         return !!widgetItem && typeof widgetItem.activate === "function" && widgetItem.activate(button);
     }
 
+    function setHeldButton(button) {
+        if (!widgetItem || !("nativeHintTarget" in widgetItem))
+            return;
+        const target = widgetItem.nativeHintTarget;
+        if (target && "heldButtons" in target)
+            target.heldButtons = button;
+    }
+
     function nativeState() {
         const state = widgetItem && typeof widgetItem.nativeState === "function" ? widgetItem.nativeState() : {};
         state.present = true;
@@ -65,6 +80,7 @@ Item {
             bar: root.bar
             uiScale: root.uiScale
             rightHitPadding: root.rightHitPadding
+            dragPressed: root.dragPressed
         }
     }
 
@@ -76,6 +92,7 @@ Item {
             nativeSettings: root.settings
             uiScale: root.uiScale
             rightHitPadding: root.rightHitPadding
+            dragPressed: root.dragPressed
         }
     }
 
@@ -96,9 +113,16 @@ Item {
         id: trayComponent
         TrayArea {
             bar: root.bar
+            settings: root.settings
             excludedItemNames: root.excludeDropbox ? ["dropbox"] : []
             maximumDrawerExtent: root.uiScale * (root.compact ? 120 : 300)
             uiScale: root.uiScale
+            dragPressed: root.dragPressed
+            hasTrayWidgets: root.hasTrayWidgets
+            hostedSectionWidth: root.hostedSectionWidth
+            traySectionDragActive: root.traySectionDragActive
+            traySectionPopoutOpen: root.traySectionPopoutOpen
+            trayDropInto: root.trayDropInto
         }
     }
 
@@ -113,6 +137,7 @@ Item {
             bar: root.bar
             uiScale: root.uiScale
             rightHitPadding: root.rightHitPadding
+            dragPressed: root.dragPressed
         }
     }
 
@@ -126,6 +151,7 @@ Item {
             bar: root.bar
             uiScale: root.uiScale
             rightHitPadding: root.rightHitPadding
+            dragPressed: root.dragPressed
             fallbackEntryPoint: root.widgetId === "omarchy.dropbox" ? "Panel.qml" : root.widgetId === "omarchy.system-update" ? "SystemUpdate.qml" : ""
         }
     }

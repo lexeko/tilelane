@@ -4,6 +4,7 @@ Item {
     id: root
 
     property Item anchorItem: null
+    property var owner: null
     property var bar: null
     property bool open: false
     property int contentWidth: 264
@@ -17,6 +18,17 @@ Item {
     visible: open
 
     function close() {
-        open = false;
+        if (owner && typeof owner.close === "function")
+            owner.close();
+        else
+            open = false;
+    }
+
+    function fittedContentWidth(value) {
+        return value;
+    }
+
+    function fittedContentHeight(value) {
+        return value;
     }
 }

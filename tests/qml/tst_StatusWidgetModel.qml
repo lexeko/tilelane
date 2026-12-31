@@ -333,4 +333,330 @@ TestCase {
         compare(Logic.manifestEntryPoint('{"entryPoints":{"barWidget":"%2e%2e/Other.qml"}}'), "");
         compare(Logic.manifestEntryPoint('broken JSON'), "");
     }
+
+    function test_traySectionPartitioningDeduplicationAndClockGuard() {
+        registry.widgets = {
+            "omarchy.clock": {},
+            "omarchy.tray": {},
+            "omarchy.audio": {},
+            "omarchy.weather": {},
+            "omarchy.system-update": {}
+        };
+        widgets.config = {
+            layout: {
+                right: ["omarchy.tray", "omarchy.audio"],
+                tray: ["omarchy.tray",
+                    {
+                        id: "omarchy.weather",
+                        units: "metric"
+                    },
+                    "omarchy.audio", "omarchy.clock",
+                    {
+                        id: "omarchy.system-update",
+                        interval: 600
+                    }
+                ]
+            }
+        };
+        compare(ids(), ["omarchy.tray", "omarchy.audio", "omarchy.clock"]);
+        compare(widgets.model.get(0).movable, true);
+        compare(widgets.model.get(2).groupName, "clock");
+        compare(widgets.model.get(2).movable, false);
+        compare(widgets.trayModel.count, 2);
+        compare(widgets.trayModel.get(0).widgetId, "omarchy.weather");
+        compare(widgets.trayModel.get(0).section, "tray");
+        compare(widgets.trayModel.get(0).sectionIndex, 1);
+        compare(widgets.trayModel.get(1).widgetId, "omarchy.system-update");
+        compare(widgets.trayModel.get(1).sectionIndex, 4);
+        compare(Logic.widgetSettings(widgets.config, "omarchy.weather").units, "metric");
+        verify(Logic.hasConfiguredWidget(widgets.config, registry.widgets, "omarchy.system-update"));
+        verify(!Logic.hasConfiguredWidget(widgets.config, registry.widgets, "omarchy.dropbox"));
+    }
+
+    function test_moveEntryPreservesStandardLayoutSettingsAndEnforcesGuards() {
+        const config = {
+            bar: {
+                id: "io.github.lexeko.tilelane",
+                layout: {
+                    left: [
+                        {
+                            id: "omarchy.menu"
+                        },
+                        {
+                            id: "omarchy.workspaces"
+                        }
+                    ],
+                    center: [
+                        {
+                            id: "omarchy.indicators"
+                        },
+                        {
+                            id: "omarchy.clock",
+                            format: "h:mm AP"
+                        },
+                        {
+                            id: "omarchy.elsewhen",
+                            globeEnabled: true
+                        },
+                        {
+                            id: "omarchy.weather"
+                        }
+                    ],
+                    right: [
+                        {
+                            id: "omarchy.tray",
+                            pinned: ["discord"]
+                        },
+                        {
+                            id: "omarchy.audio"
+                        },
+                        {
+                            id: "omarchy.power",
+                            showPercentage: false
+                        }
+                    ]
+                }
+            }
+        };
+
+        // Reorder within right preserves settings and skipped sections.
+        verify(Logic.moveEntry(config, {
+            from: {
+                section: "right",
+                index: 2,
+                widgetId: "omarchy.power"
+            },
+            to: {
+                section: "right",
+                index: 1
+            }
+        }));
+        compare(config.bar.layout.right.map(Logic.entryId), ["omarchy.tray", "omarchy.power", "omarchy.audio"]);
+        compare(config.bar.layout.right[1].showPercentage, false);
+        compare(config.bar.layout.right[0].pinned, ["discord"]);
+
+        // Move across groups (right -> center) without touching clock or indicators.
+        verify(Logic.moveEntry(config, {
+            from: {
+                section: "right",
+                index: 2,
+                widgetId: "omarchy.audio"
+            },
+            to: {
+                section: "center",
+                index: 2
+            }
+        }));
+        compare(config.bar.layout.center.map(Logic.entryId), ["omarchy.indicators", "omarchy.clock", "omarchy.audio", "omarchy.elsewhen", "omarchy.weather"]);
+        compare(config.bar.layout.center[1].format, "h:mm AP");
+
+        // Move into tray (creates tray section if absent) and back out.
+        verify(Logic.moveEntry(config, {
+            from: {
+                section: "center",
+                index: 3,
+                widgetId: "omarchy.elsewhen"
+            },
+            to: {
+                section: "tray",
+                index: -1
+            }
+        }));
+        compare(config.bar.layout.tray.map(Logic.entryId), ["omarchy.elsewhen"]);
+        compare(config.bar.layout.tray[0].globeEnabled, true);
+
+        verify(Logic.moveEntry(config, {
+            from: {
+                section: "tray",
+                index: 0,
+                widgetId: "omarchy.elsewhen"
+            },
+            to: {
+                section: "right",
+                index: 2
+            }
+        }));
+        compare(config.bar.layout.tray.length, 0);
+        compare(config.bar.layout.right.map(Logic.entryId), ["omarchy.tray", "omarchy.power", "omarchy.elsewhen"]);
+
+        // Clock is never movable.
+        verify(!Logic.moveEntry(config, {
+            from: {
+                section: "center",
+                index: 1,
+                widgetId: "omarchy.clock"
+            },
+            to: {
+                section: "right",
+                index: 0
+            }
+        }));
+
+        // Tray cannot move into its own drawer.
+        verify(!Logic.moveEntry(config, {
+            from: {
+                section: "right",
+                index: 0,
+                widgetId: "omarchy.tray"
+            },
+            to: {
+                section: "tray",
+                index: 0
+            }
+        }));
+
+        // Stale index or mismatched id is rejected cleanly.
+        verify(!Logic.moveEntry(config, {
+            from: {
+                section: "right",
+                index: 0,
+                widgetId: "omarchy.power"
+            },
+            to: {
+                section: "right",
+                index: 2
+            }
+        }));
+
+        // No-op move returns false.
+        verify(!Logic.moveEntry(config, {
+            from: {
+                section: "right",
+                index: 1,
+                widgetId: "omarchy.power"
+            },
+            to: {
+                section: "right",
+                index: 2
+            }
+        }));
+
+        // No new bar keys introduced.
+        compare(Object.keys(config.bar).sort(), ["id", "layout"]);
+    }
+
+    function test_dropRoomRespectsHiddenWidgetsGroupBoundaryAndTrayZone() {
+        const bars = [
+            {
+                key: "a:0",
+                widgetId: "a",
+                groupName: "controls",
+                section: "right",
+                sectionIndex: 0
+            },
+            {
+                key: "hidden:0",
+                widgetId: "hidden",
+                groupName: "controls",
+                section: "right",
+                sectionIndex: 1
+            },
+            {
+                key: "b:0",
+                widgetId: "b",
+                groupName: "controls",
+                section: "right",
+                sectionIndex: 2
+            },
+            {
+                key: "c:0",
+                widgetId: "c",
+                groupName: "information",
+                section: "centerEnd",
+                sectionIndex: 0
+            },
+            {
+                key: "omarchy.clock:0",
+                widgetId: "omarchy.clock",
+                groupName: "clock",
+                section: "center",
+                sectionIndex: 0
+            }
+        ];
+        const drawn = {
+            "a:0": true,
+            "b:0": true,
+            "c:0": true,
+            "omarchy.clock:0": true
+        };
+
+        // Dragging `a` before `b` collapses across hidden widget to home.
+        const sameVisualPlace = Logic.dropRoom({
+            key: "b:0",
+            zone: "bar",
+            groupName: "controls",
+            section: "right",
+            sectionIndex: 2,
+            after: false
+        }, {
+            key: "a:0",
+            widgetId: "a",
+            zone: "bar",
+            groupName: "controls",
+            section: "right",
+            sectionIndex: 0
+        }, bars, [], drawn);
+        verify(sameVisualPlace.home);
+
+        // Dragging `b` across group gap before `c` is NOT home; moves into information.
+        const acrossGroup = Logic.dropRoom({
+            key: "c:0",
+            zone: "bar",
+            groupName: "information",
+            section: "centerEnd",
+            sectionIndex: 0,
+            after: false
+        }, {
+            key: "b:0",
+            widgetId: "b",
+            zone: "bar",
+            groupName: "controls",
+            section: "right",
+            sectionIndex: 2
+        }, bars, [], drawn);
+        verify(!acrossGroup.home);
+        compare(acrossGroup.groupName, "information");
+        compare(acrossGroup.targetSection, "centerEnd");
+        compare(acrossGroup.targetSectionIndex, 0);
+        compare(Logic.shareKey(acrossGroup), "bar:information:3");
+
+        // Clock drop target is rejected back to home.
+        const ontoClock = Logic.dropRoom({
+            key: "omarchy.clock:0",
+            zone: "bar",
+            groupName: "clock",
+            section: "center",
+            sectionIndex: 0,
+            after: true
+        }, {
+            key: "b:0",
+            widgetId: "b",
+            zone: "bar",
+            groupName: "controls",
+            section: "right",
+            sectionIndex: 2
+        }, bars, [], drawn);
+        verify(ontoClock.home);
+
+        // Tray drop zone leaves left part of chevron for bar drops and drawer for tray drops.
+        const zone = Logic.trayDropZone({
+            x: 124,
+            width: 30
+        }, {
+            x: 100,
+            width: 54
+        }, 24);
+        compare(Logic.trayDropTarget([], zone, 110, "a:0"), null);
+        const insideTray = Logic.trayDropTarget([], zone, 130, "a:0");
+        verify(!!insideTray);
+        compare(insideTray.zone, "tray");
+
+        // Room length distribution sums exactly to rounded extent.
+        const shares = Logic.fadeShares({
+            "bar:controls:0": 0.65,
+            "bar:controls:2": 0.35
+        }, "bar:controls:2", 0.25);
+        const lengths = Logic.roomLengths(29, shares);
+        compare((lengths["bar:controls:0"] || 0) + (lengths["bar:controls:2"] || 0), 29);
+    }
 }

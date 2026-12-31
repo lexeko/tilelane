@@ -4,6 +4,14 @@ import QtQuick
 
 QtObject {
     property color selectedAccentFill: "#334488ff"
+    property real spacingScale: 1
+    property real fontScale: 1
+    property bool barScaleWithFont: false
+    property var bar: ({
+            iconSize: 12,
+            iconCanvas: 16,
+            iconFont: 14
+        })
     property var font: ({
             family: "sans-serif",
             menuFamily: "sans-serif",
@@ -17,6 +25,10 @@ QtObject {
 
     function space(value) {
         return value;
+    }
+
+    function hoverFillFor() {
+        return "#18ffffff";
     }
 
     function pressedFillFor() {
