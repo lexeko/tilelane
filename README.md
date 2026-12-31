@@ -36,8 +36,8 @@ For an installation without Git, see [manual installation](docs/recovery.md#manu
 - Drag the number before a group of windows onto another group to renumber
   the workspaces. Drag 2 before 1 and Super+1 now opens the former workspace 2.
   Super+2 opens the former workspace 1. Hold near either edge to scroll.
-- Start pins and taskbar pins are independent. Right-click a taskbar pin to
-  reorder it.
+- Start pins and taskbar pins are independent. Drag a taskbar pin or
+  right-click it to reorder it.
 - Right-click Start to toggle opening Start with the Super key or switch the
   taskbar between semi-transparent and opaque.
 - The taskbar is semi-transparent by default. You can also double-click empty

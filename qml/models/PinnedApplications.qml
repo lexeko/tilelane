@@ -46,15 +46,25 @@ QtObject {
         return isPinned(desktopId) ? unpin(desktopId) : pin(desktopId);
     }
 
-    function move(desktopId, offset) {
+    function moveTo(desktopId, targetIndex) {
         const id = String(desktopId || "");
         const from = pins.indexOf(id);
-        const to = Math.max(0, Math.min(pins.length - 1, from + Number(offset || 0)));
-        if (from === -1 || from === to)
+        const target = Number(targetIndex);
+        if (from === -1 || !isFinite(target))
+            return false;
+        const to = Math.max(0, Math.min(pins.length - 1, Math.trunc(target)));
+        if (from === to)
             return false;
         const next = pins.slice(0);
         next.splice(from, 1);
         next.splice(to, 0, id);
         return persist(next);
+    }
+
+    function move(desktopId, offset) {
+        const from = pins.indexOf(String(desktopId || ""));
+        if (from === -1)
+            return false;
+        return moveTo(desktopId, from + Number(offset || 0));
     }
 }

@@ -26,6 +26,7 @@ the old workspaces 1 and 2 become 2 and 3. Empty numbers stay free.
 Drop outside the task area to cancel.
 
 The task area follows Start, the workspace switcher and pinned apps.
+Drag a pinned app to reorder it, or drop it outside the pinned apps to cancel.
 Configured status widgets appear to their right. The clock comes last when
 enabled and stays fixed on the right edge.
 

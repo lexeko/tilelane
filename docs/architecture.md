@@ -78,7 +78,9 @@ Focus, title, and minimize changes do not change the order within a group.
 
 `TaskModel.qml` creates one row per window. It updates existing rows in place.
 This preserves button instances and the task list's scroll position.
-Pins sit outside the scrolling list. Task overflow fades cover 24 scaled pixels.
+Pins sit outside the scrolling list. Taskbar pins can be reordered by dragging
+within the pin row (with sibling shift feedback and cancel on outside drop) or
+from their context menu, saving directly to `tilelanePins`. Task overflow fades cover 24 scaled pixels.
 Task buttons fit the measured title plus icon and padding, up to 224 scaled
 pixels. When space is tight, a shared width cap shrinks longer buttons while
 short titles retain their natural width. Long buttons stop at 105 scaled pixels;

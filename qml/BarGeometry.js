@@ -84,3 +84,57 @@ function taskRevealOffset(currentOffset, taskX, taskWidth, contentWidth, viewpor
     return taskScrollOffset(taskX + taskWidth - viewportWidth + fade, 0, contentWidth, viewportWidth)
   return offset
 }
+
+function pinDropInside(pointX, pointY, rowWidth, rowHeight, bottomPadding, pad) {
+  var x = Number(pointX)
+  var y = Number(pointY)
+  var width = Number(rowWidth)
+  var height = Number(rowHeight)
+  var bottom = Math.max(0, Number(bottomPadding) || 0)
+  var margin = Math.max(0, Number(pad) || 0)
+  if (!isFinite(x) || !isFinite(y) || !isFinite(width) || !isFinite(height) || width <= 0 || height <= 0)
+    return false
+  return x >= -margin && x <= width + margin && y >= -margin && y <= height + bottom + margin
+}
+
+function pinDropIndex(dragCenterX, itemWidth, spacing, count) {
+  var total = Math.floor(Number(count) || 0)
+  var width = Number(itemWidth)
+  var gap = Math.max(0, Number(spacing) || 0)
+  var center = Number(dragCenterX)
+  if (total < 2 || !isFinite(width) || width <= 0 || !isFinite(center))
+    return -1
+  var stride = width + gap
+  if (stride <= 0)
+    return -1
+  return Math.max(0, Math.min(total - 1, Math.floor((center + gap / 2) / stride)))
+}
+
+function pinShiftOffset(itemIndex, sourceIndex, targetIndex, stride) {
+  var item = Math.floor(Number(itemIndex))
+  var source = Math.floor(Number(sourceIndex))
+  var target = Math.floor(Number(targetIndex))
+  var step = Number(stride)
+  if (!isFinite(item) || !isFinite(source) || !isFinite(target) || !isFinite(step) || step <= 0)
+    return 0
+  if (source < 0 || target < 0 || source === target || item === source)
+    return 0
+  if (source < target && item > source && item <= target)
+    return -step
+  if (source > target && item >= target && item < source)
+    return step
+  return 0
+}
+
+function pinDraggedOffset(pointerX, pressX, itemX, itemWidth, rowWidth) {
+  var pointer = Number(pointerX)
+  var press = Number(pressX)
+  var origin = Number(itemX)
+  var width = Number(itemWidth)
+  var totalWidth = Number(rowWidth)
+  if (!isFinite(pointer) || !isFinite(press) || !isFinite(origin) || !isFinite(width) || !isFinite(totalWidth))
+    return 0
+  var maxLeft = Math.max(0, totalWidth - width)
+  var clampedLeft = Math.max(0, Math.min(maxLeft, pointer - press))
+  return clampedLeft - origin
+}

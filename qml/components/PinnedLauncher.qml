@@ -15,6 +15,17 @@ Rectangle {
     property real uiScale: 1
     property bool launching: false
     property bool controlOnPress: false
+    property bool dragEnabled: false
+    property Item dragContainer: null
+    property bool dragActive: false
+    property bool dragSource: false
+    property bool dragOutside: false
+    property real dragOffsetX: 0
+    property real dragShiftX: 0
+    property int dragShiftDuration: 0
+    signal dragStarted(real pressX, point point)
+    signal dragMoved(point point)
+    signal dragFinished(bool commit)
     readonly property int applicationIndexRevision: applicationCatalog ? applicationCatalog.indexRevision : 0
     readonly property var entry: {
         applicationIndexRevision;
@@ -23,7 +34,7 @@ Rectangle {
     readonly property string label: String(entry ? entry.name || desktopId : desktopId)
     readonly property string iconName: String(entry ? entry.icon || "" : "") || "application-x-executable"
     readonly property string iconSource: applicationCatalog.iconSource(iconName)
-    readonly property bool tooltipHovered: pointer.containsMouse
+    readonly property bool tooltipHovered: pointer.containsMouse && !pointer.dragging && !dragActive
     readonly property string hintText: HintLogic.application(label, bar ? bar.shortcut(label) : "")
 
     function px(value) {
@@ -64,12 +75,26 @@ Rectangle {
 
     width: px(32)
     height: px(32)
+    z: dragSource ? 10 : 0
     radius: px(4)
-    color: pointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || contextMenu.open || activeFocus ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : launching ? Commons.Style.selectedAccentFill : "transparent"
-    border.color: Commons.Color.accent
-    border.width: activeFocus ? Math.max(1, Math.round(px(1))) : 0
-    opacity: entry ? 1 : 0.58
+    color: dragSource && !dragOutside ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : !dragActive && pointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : (!dragActive && pointer.containsMouse) || contextMenu.open || activeFocus ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : launching ? Commons.Style.selectedAccentFill : "transparent"
+    border.color: activeFocus ? Commons.Color.accent : Commons.Util.alpha(Commons.Color.bar.text, 0.35)
+    border.width: activeFocus || (dragSource && !dragOutside) ? Math.max(1, Math.round(px(1))) : 0
+    opacity: dragSource && dragOutside ? 0.45 : entry ? 1 : 0.58
     activeFocusOnTab: true
+
+    transform: Translate {
+        x: root.dragSource ? root.dragOffsetX : root.dragShiftX
+
+        Behavior on x {
+            enabled: !root.dragSource && root.dragActive && root.dragShiftDuration > 0
+
+            NumberAnimation {
+                duration: root.dragShiftDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
 
     Accessible.role: Accessible.Button
     Accessible.name: entry ? "Launch " + label : "Missing pinned application " + label
@@ -81,6 +106,8 @@ Rectangle {
             bar.registerClickTarget(root);
     }
     Component.onDestruction: {
+        if (pointer.dragging)
+            root.dragFinished(false);
         if (bar && typeof bar.unregisterClickTarget === "function")
             bar.unregisterClickTarget(root);
     }
@@ -140,6 +167,13 @@ Rectangle {
     BarMouseArea {
         id: pointer
 
+        property bool dragging: false
+        property bool suppressClick: false
+        property real pressLocalX: 0
+        property real pressLocalY: 0
+        property real pressOffsetX: 0
+        readonly property real dragThreshold: Math.max(4, Math.round(5 * root.uiScale))
+
         bar: root.bar
         forwardPress: function (button) {
             return root.triggerPress(button);
@@ -148,17 +182,66 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: root.entry ? Qt.PointingHandCursor : Qt.ArrowCursor
+        preventStealing: root.dragEnabled
+        cursorShape: dragging ? Qt.ClosedHandCursor : root.entry ? Qt.PointingHandCursor : Qt.ArrowCursor
 
-        onEntered: if (root.bar)
+        onEntered: if (root.bar && !root.dragActive)
             root.bar.showTooltip(root, root.hintText, 550)
         onExited: if (root.bar)
             root.bar.hideTooltip(root)
         onPressed: function (event) {
+            dragging = false;
+            suppressClick = false;
             root.controlOnPress = event.button === Qt.LeftButton && (event.modifiers & Qt.ControlModifier) !== 0;
+            if (event.button === Qt.LeftButton) {
+                pressLocalX = event.x;
+                pressLocalY = event.y;
+                pressOffsetX = pointer.mapToItem(root, event.x, event.y).x;
+            }
         }
-        onCanceled: root.controlOnPress = false
+        onPositionChanged: function (event) {
+            if (!pressed || !(event.buttons & Qt.LeftButton) || !root.dragEnabled || !root.dragContainer)
+                return;
+            if (!dragging) {
+                const distance = Math.abs(event.x - pressLocalX) + Math.abs(event.y - pressLocalY);
+                if (distance < dragThreshold)
+                    return;
+                dragging = true;
+                root.controlOnPress = false;
+                if (root.bar) {
+                    root.bar.hideTooltip(root);
+                    if (root.bar.activePopout && typeof root.bar.activePopout.close === "function")
+                        root.bar.activePopout.close();
+                }
+                contextMenu.open = false;
+                root.dragStarted(pressOffsetX, pointer.mapToItem(root.dragContainer, event.x, event.y));
+                return;
+            }
+            root.dragMoved(pointer.mapToItem(root.dragContainer, event.x, event.y));
+        }
+        onReleased: function (event) {
+            if (!dragging)
+                return;
+            if (root.dragContainer)
+                root.dragMoved(pointer.mapToItem(root.dragContainer, event.x, event.y));
+            dragging = false;
+            suppressClick = true;
+            root.controlOnPress = false;
+            root.dragFinished(true);
+        }
+        onCanceled: {
+            root.controlOnPress = false;
+            const wasDragging = dragging;
+            dragging = false;
+            suppressClick = false;
+            if (wasDragging)
+                root.dragFinished(false);
+        }
         onClicked: function (event) {
+            if (suppressClick) {
+                suppressClick = false;
+                return;
+            }
             root.controlOnPress = root.controlOnPress || (event.modifiers & Qt.ControlModifier) !== 0;
             root.triggerPress(event.button);
         }

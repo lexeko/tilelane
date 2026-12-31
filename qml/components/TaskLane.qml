@@ -37,6 +37,70 @@ Item {
     property point dragPoint
     readonly property bool draggingInside: draggedGroup > 0 && dragPoint.y >= 0 && dragPoint.y <= taskArea.height && dragPoint.x >= 0 && dragPoint.x <= taskArea.width
     readonly property var drop: draggingInside ? dropAt(dragPoint.x - taskViewport.x + taskViewport.contentX) : null
+    property string draggedPinId: ""
+    property int draggedPinIndex: -1
+    property real draggedPinPressX: 0
+    property point pinDragPoint
+    readonly property real pinItemWidth: px(32)
+    readonly property real pinStride: pinItemWidth + pinRow.spacing
+    readonly property real pinBottomPadding: Math.max(0, (barHeight - pinItemWidth) / 2)
+    readonly property bool pinReorderable: !!pinnedApplications && Array.isArray(pinnedApplications.pins) && pinnedApplications.pins.length > 1 && (!("loaded" in pinnedApplications) || pinnedApplications.loaded) && (typeof pinnedApplications.moveTo === "function" || typeof pinnedApplications.move === "function")
+    readonly property bool pinDragging: draggedPinId !== "" && draggedPinIndex >= 0 && draggedPinIndex < pinRepeater.count
+    readonly property bool pinDragInside: pinDragging && BarGeometry.pinDropInside(pinDragPoint.x, pinDragPoint.y, pinRow.width, pinRow.height, pinBottomPadding, px(24))
+    readonly property int pinDropTarget: pinDragInside ? BarGeometry.pinDropIndex(pinDragPoint.x - draggedPinPressX + pinItemWidth / 2, pinItemWidth, pinRow.spacing, pinRepeater.count) : -1
+    readonly property int pinShiftDuration: bar && typeof bar.motionDuration === "function" ? bar.motionDuration(120) : 120
+
+    function startPinDrag(desktopId, index, pressX, point) {
+        if (!pinReorderable || !desktopId || index < 0 || index >= pinRepeater.count)
+            return false;
+        draggedPinId = String(desktopId);
+        draggedPinIndex = index;
+        draggedPinPressX = Number(pressX) || 0;
+        pinDragPoint = point;
+        return true;
+    }
+
+    function updatePinDrag(desktopId, point) {
+        if (!pinDragging || draggedPinId !== String(desktopId || ""))
+            return;
+        pinDragPoint = point;
+    }
+
+    function cancelPinDrag() {
+        draggedPinId = "";
+        draggedPinIndex = -1;
+        draggedPinPressX = 0;
+    }
+
+    function finishPinDrag(desktopId, commit) {
+        if (!pinDragging || draggedPinId !== String(desktopId || ""))
+            return false;
+        const id = draggedPinId;
+        const from = draggedPinIndex;
+        const target = pinDropTarget;
+        cancelPinDrag();
+        if (!commit || target < 0 || target === from || !pinnedApplications)
+            return false;
+        if (typeof pinnedApplications.moveTo === "function")
+            return pinnedApplications.moveTo(id, target);
+        if (typeof pinnedApplications.move === "function")
+            return pinnedApplications.move(id, target - from);
+        return false;
+    }
+
+    function pinLauncherFor(desktopId) {
+        const expected = String(desktopId || "");
+        for (let index = 0; index < pinRepeater.count; index++) {
+            const item = pinRepeater.itemAt(index);
+            if (item && item.desktopId === expected)
+                return item;
+        }
+        return null;
+    }
+
+    function forcePinLayout() {
+        pinRow.forceLayout();
+    }
 
     // A group takes the target's slot. Mark its far edge when moving right
     // and its near edge when moving left, even for multi-window groups.
@@ -120,6 +184,29 @@ Item {
 
     clip: true
 
+    Connections {
+        target: root.pinnedApplications
+
+        function onPinsChanged() {
+            if (root.draggedPinId !== "")
+                root.cancelPinDrag();
+        }
+    }
+
+    Rectangle {
+        id: pinDropSlot
+
+        visible: root.pinDragging && root.pinDropTarget >= 0
+        x: pinRow.x + root.pinDropTarget * root.pinStride
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.pinItemWidth
+        height: root.pinItemWidth
+        radius: root.px(4)
+        color: "transparent"
+        border.width: Math.max(1, Math.round(root.uiScale))
+        border.color: Commons.Util.alpha(Commons.Color.bar.text, 0.34)
+    }
+
     Rectangle {
         visible: laneRow.spacing > 0
         x: Math.round(pinRow.width + laneRow.spacing / 2)
@@ -151,12 +238,30 @@ Item {
 
                 PinnedLauncher {
                     required property string modelData
+                    required property int index
 
                     desktopId: modelData
                     uiScale: root.uiScale
                     applicationCatalog: root.applicationCatalog
                     pinnedApplications: root.pinnedApplications
                     bar: root.bar
+                    dragEnabled: root.pinReorderable
+                    dragContainer: pinRow
+                    dragActive: root.pinDragging
+                    dragSource: root.pinDragging && root.draggedPinId === modelData
+                    dragOutside: dragSource && !root.pinDragInside
+                    dragOffsetX: dragSource && root.pinDragInside ? BarGeometry.pinDraggedOffset(root.pinDragPoint.x, root.draggedPinPressX, x, width, pinRow.width) : 0
+                    dragShiftX: root.pinDragging && !dragSource ? BarGeometry.pinShiftOffset(index, root.draggedPinIndex, root.pinDropTarget, root.pinStride) : 0
+                    dragShiftDuration: root.pinShiftDuration
+                    onDragStarted: function (pressX, point) {
+                        root.startPinDrag(modelData, index, pressX, point);
+                    }
+                    onDragMoved: function (point) {
+                        root.updatePinDrag(modelData, point);
+                    }
+                    onDragFinished: function (commit) {
+                        root.finishPinDrag(modelData, commit);
+                    }
                 }
             }
         }

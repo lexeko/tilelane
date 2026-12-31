@@ -138,5 +138,59 @@ TestCase {
             compare(BarGeometry.taskRevealOffset(0, 500 * scale, 105 * scale, 1000 * scale, 500 * scale, 24 * scale), 129 * scale);
     }
 
+    function test_pinDropBoundsRespectPaddingAndBottomEdge() {
+        verify(BarGeometry.pinDropInside(0, 0, 100, 32, 6, 24));
+        verify(BarGeometry.pinDropInside(-24, -24, 100, 32, 6, 24));
+        verify(BarGeometry.pinDropInside(124, 62, 100, 32, 6, 24));
+        verify(!BarGeometry.pinDropInside(-25, 16, 100, 32, 6, 24));
+        verify(!BarGeometry.pinDropInside(125, 16, 100, 32, 6, 24));
+        verify(!BarGeometry.pinDropInside(50, -25, 100, 32, 6, 24));
+        verify(!BarGeometry.pinDropInside(50, 63, 100, 32, 6, 24));
+        verify(!BarGeometry.pinDropInside(10, 10, 0, 32, 6, 24));
+        verify(!BarGeometry.pinDropInside(NaN, 10, 100, 32, 6, 24));
+    }
+
+    function test_pinDropIndexSplitsUniformSlotsSymmetrically() {
+        // 3 pins: 32px wide, 2px gap -> centers at 16, 50, 84; boundaries at 33 and 67.
+        compare(BarGeometry.pinDropIndex(-10, 32, 2, 3), 0);
+        compare(BarGeometry.pinDropIndex(16, 32, 2, 3), 0);
+        compare(BarGeometry.pinDropIndex(32.9, 32, 2, 3), 0);
+        compare(BarGeometry.pinDropIndex(33, 32, 2, 3), 1);
+        compare(BarGeometry.pinDropIndex(50, 32, 2, 3), 1);
+        compare(BarGeometry.pinDropIndex(66.9, 32, 2, 3), 1);
+        compare(BarGeometry.pinDropIndex(67, 32, 2, 3), 2);
+        compare(BarGeometry.pinDropIndex(150, 32, 2, 3), 2);
+        compare(BarGeometry.pinDropIndex(16, 32, 2, 1), -1);
+        compare(BarGeometry.pinDropIndex(16, 32, 2, 0), -1);
+        compare(BarGeometry.pinDropIndex(NaN, 32, 2, 3), -1);
+    }
+
+    function test_pinShiftOffsetMovesOnlyInterveningSiblings() {
+        // Dragging index 0 to index 2 shifts 1 and 2 left; 0 and 3 stay put.
+        compare(BarGeometry.pinShiftOffset(0, 0, 2, 34), 0);
+        compare(BarGeometry.pinShiftOffset(1, 0, 2, 34), -34);
+        compare(BarGeometry.pinShiftOffset(2, 0, 2, 34), -34);
+        compare(BarGeometry.pinShiftOffset(3, 0, 2, 34), 0);
+
+        // Dragging index 3 to index 1 shifts 1 and 2 right; 0 and 3 stay put.
+        compare(BarGeometry.pinShiftOffset(0, 3, 1, 34), 0);
+        compare(BarGeometry.pinShiftOffset(1, 3, 1, 34), 34);
+        compare(BarGeometry.pinShiftOffset(2, 3, 1, 34), 34);
+        compare(BarGeometry.pinShiftOffset(3, 3, 1, 34), 0);
+
+        // Same slot or cancelled target shifts nothing.
+        compare(BarGeometry.pinShiftOffset(1, 1, 1, 34), 0);
+        compare(BarGeometry.pinShiftOffset(1, 0, -1, 34), 0);
+    }
+
+    function test_pinDraggedOffsetClampsInsideRowBounds() {
+        // 3 pins: 0..32, 34..66, 68..100 (rowWidth 100).
+        compare(BarGeometry.pinDraggedOffset(16, 16, 0, 32, 100), 0);
+        compare(BarGeometry.pinDraggedOffset(50, 16, 0, 32, 100), 34);
+        compare(BarGeometry.pinDraggedOffset(200, 16, 0, 32, 100), 68);
+        compare(BarGeometry.pinDraggedOffset(-50, 16, 68, 32, 100), -68);
+        compare(BarGeometry.pinDraggedOffset(NaN, 16, 0, 32, 100), 0);
+    }
+
     name: "BarGeometry"
 }

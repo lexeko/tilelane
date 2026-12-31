@@ -21,7 +21,7 @@ The table describes coverage, not the result of a new test run.
 | Mode changes     | Moves eligible hidden windows to the dock when their workspace becomes floating.                           | Workspace-mode and migration tests; live mode changes.                       |
 | Task menu        | Acts on the selected window and rejects stale targets.                                                     | Action tests and menu policy checks.                                         |
 | App identity     | Uses desktop entries, saved overrides, and terminal or web-app matching.                                   | Identity fixtures, including ambiguous matches.                              |
-| Pins             | Keeps taskbar and Start pins separate. Taskbar pins stay outside the scrolling task list.                  | Pin, Start order, settings, and overflow tests.                              |
+| Pins             | Keeps taskbar and Start pins separate. Drag taskbar pins to reorder them; they stay outside task scrolls.  | Pin, drag-reorder, Start order, settings, and overflow tests.                |
 | Launch           | Opens apps normally or floating with Ctrl+Click, Ctrl+Enter in Start, or Open floating.                    | Launch helper, quoting, and bounded client-query tests.                      |
 | Workspaces       | Shows local workspace numbers and opens each monitor's own fan on click or after a 200 ms hover.           | Workspace state and selection tests; live monitor checks.                    |
 | Start search     | Filters the cached app list and respects Omarchy's hidden entries.                                         | Search, selection, and hidden-entry checks.                                  |
