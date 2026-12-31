@@ -12,7 +12,7 @@ The table describes coverage, not the result of a new test run.
 | Loading          | Runs inside Omarchy's shell, with a bottom bar on each screen.                                             | Manifest validation, widget lifecycle tests, installed smoke.                |
 | Height           | Starts at 44 logical pixels and follows Omarchy's spacing and font scale.                                  | Geometry tests at four scales.                                               |
 | Window list      | Shows one task per window across the monitor's workspaces.                                                 | Production model, duplicate-app, and window refresh tests.                   |
-| Task order       | Drag a group number to renumber workspaces. Windows within each group stay in opening order.               | Task model, workspace renumbering and app identity tests.                    |
+| Task order       | Drag a group number to reorder workspaces. Windows within each group stay in opening order.                | Task model, workspace renumbering and app identity tests.                    |
 | Task updates     | Keeps existing buttons and scroll position when rows change.                                               | Task model and sizing tests.                                                 |
 | Task size        | Fits short titles. Shrinks longer buttons before adding scrolling.                                         | Sizing, overflow, and geometry tests.                                        |
 | Activation       | Focuses the chosen window and raises it when supported. Keeps the pointer in place.                        | Action and pointer tests; live focus checks on each supported desktop.       |

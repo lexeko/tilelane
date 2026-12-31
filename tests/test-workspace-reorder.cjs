@@ -89,4 +89,87 @@ assert(first.id == 12 and not spaces[11])
 `;
 const result = spawnSync('lua', ['-'], { input: script, encoding: 'utf8' });
 assert.equal(result.status, 0, result.stderr || String(result.error));
-console.log('Workspace renumbering passed for swaps, shifts, minimized groups and rollback');
+
+const compact = logic.compactCommand([11, 13, 15], 11, 1, 'DP-1', { '0xabc': '13' });
+assert.deepEqual({ ...compact.targets }, { 13: 12, 15: 13 });
+assert.equal(compact.key, '13>12,15>13');
+assert.equal(logic.compactCommand([11, 13], 12, 1, 'DP-1', {}), null);
+assert.equal(logic.compactCommand([11, 13], 11, 1, '', {}), null);
+
+const compactScript = `
+local first, third, fifth, blocker = {}, {}, {}, {}
+local spaces, windows, calls, failAt
+local function reset()
+    spaces = { [11] = first, [13] = third, [15] = fifth }
+    for id, ws in pairs(spaces) do ws.id, ws.monitor = id, {name = "DP-1"} end
+    windows, calls, failAt = {}, 0, nil
+end
+local function dispatch(cmd)
+    if cmd.tag then
+        local tags = windows[1].tags
+        if cmd.tag:sub(1, 1) == "-" then
+            assert(table.remove(tags) == cmd.tag:sub(2))
+        else
+            table.insert(tags, cmd.tag:sub(2))
+        end
+        return
+    end
+    calls = calls + 1
+    if calls == failAt then return end
+    local from, to = tonumber(cmd.workspace), cmd.id
+    assert(not spaces[to] and spaces[from])
+    spaces[to], spaces[from] = spaces[from], nil
+    spaces[to].id = to
+end
+local function identity(cmd) return cmd end
+hl = {
+    get_windows = function() return windows end,
+    get_workspace = function(id) return spaces[id] end,
+    dsp = { workspace = {change_id = identity}, window = {tag = identity} },
+    dispatch = dispatch
+}
+local function runCompact() ${compact.code} end
+local function original()
+    assert(spaces[11] == first and spaces[13] == third and spaces[15] == fifth)
+    assert(not spaces[12] and not spaces[14])
+end
+
+reset()
+windows = {{workspace = {name = "special:minimized"}, address = "0xdef", tags = {"omarchy-minimized-from-15"}}}
+runCompact()
+assert(spaces[11] == first and spaces[12] == third and spaces[13] == fifth and not spaces[15])
+assert(third.id == 12 and fifth.id == 13 and windows[1].tags[1] == "omarchy-minimized-from-13")
+
+-- Rollback if a later move fails.
+for i = 1, 2 do
+    reset()
+    failAt = i
+    assert(not pcall(runCompact))
+    original()
+end
+
+-- Abort if destination 12 is already in use in Hyprland or by a minimized window.
+reset()
+spaces[12] = blocker
+blocker.id, blocker.monitor = 12, {name = "DP-1"}
+assert(not pcall(runCompact) and calls == 0)
+reset()
+windows = {{workspace = {name = "special:minimized"}, address = "0xdef", tags = {"omarchy-minimized-from-12"}}}
+assert(not pcall(runCompact) and calls == 0)
+
+-- Abort if source changed monitors or disappeared without a minimized window.
+reset()
+third.monitor.name = "eDP-1"
+assert(not pcall(runCompact) and calls == 0)
+reset()
+spaces[13] = nil
+assert(not pcall(runCompact) and calls == 0)
+
+-- Succeed when source 13 is represented only by a Tilelane-minimized window.
+windows = {{workspace = {name = "special:tilelane-minimized"}, address = "0xabc"}}
+runCompact()
+assert(spaces[11] == first and not spaces[12] and spaces[13] == fifth and fifth.id == 13)
+`;
+const compactResult = spawnSync('lua', ['-'], { input: compactScript, encoding: 'utf8' });
+assert.equal(compactResult.status, 0, compactResult.stderr || String(compactResult.error));
+console.log('Workspace renumbering and compaction passed for swaps, shifts, gaps, minimized groups and rollback');

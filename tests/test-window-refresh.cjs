@@ -99,6 +99,15 @@ async function main() {
     emit('unrelated>>ignored');
     await delay(120);
     assert.equal(refreshCount(), baseline, 'Unrelated events caused a refresh');
+    // Switching to an empty workspace emits an empty activewindowv2; clear
+    // stale active state and restore it when returning to the same window.
+    emit('activewindowv2>>aaa');
+    await waitFor(async () => (await state()).record?.active === true, 'Window did not become active');
+    emit('activewindowv2>>');
+    await waitFor(async () => (await state()).record?.active === false, 'Empty workspace retained stale active window');
+    emit('activewindowv2>>aaa');
+    await waitFor(async () => (await state()).record?.active === true, 'Returning to same window did not restore active state');
+    assert.equal(refreshCount(), baseline, 'Active-window events caused an extra refresh');
     for (const floating of [true, false]) {
       clients[0].floating = floating;
       emit(`changefloatingmode>>aaa,${Number(floating)}`);

@@ -92,6 +92,8 @@ async function main() {
     assert.deepEqual(state.external, [11, 12, 13, 14, 15, 18]);
     assert.equal(await call('activate', '11', 'DP-1'), true);
     await waitFor(() => requests.includes('dispatch o.workspaces.focus(1, "DP-1")'));
+    assert.equal(await call('activate', '16', 'DP-1'), true);
+    await waitFor(() => requests.includes('dispatch o.workspaces.focus(6, "DP-1")'));
     const dispatchCount = () => requests.filter(request => request.startsWith('dispatch ')).length;
     const count = dispatchCount();
     assert.equal(await call('activate', '2', 'DP-1'), false);

@@ -222,4 +222,116 @@ TestCase {
         compare(WorkspaceLogic.activeIdForMonitor(values, ""), 0);
         compare(WorkspaceLogic.activeIdForMonitor(null, "DP-1"), 0);
     }
+
+    function test_canActivateAllowsOwnBlockSlotsUpToTenAndGuests() {
+        const dpIds = [11, 12, 13, 14, 15, 23];
+        verify(WorkspaceLogic.canActivate(11, 1, dpIds));
+        verify(WorkspaceLogic.canActivate(16, 1, dpIds));
+        verify(WorkspaceLogic.canActivate(20, 1, dpIds));
+        verify(WorkspaceLogic.canActivate(23, 1, dpIds));
+        verify(!WorkspaceLogic.canActivate(2, 1, dpIds));
+        verify(!WorkspaceLogic.canActivate(21, 1, dpIds));
+        verify(!WorkspaceLogic.canActivate(0, 1, dpIds));
+        verify(!WorkspaceLogic.canActivate(11, 1, []));
+    }
+
+    function test_nextWorkspaceIdFollowsHighestOccupiedSlotOnActiveMonitor() {
+        compare(WorkspaceLogic.nextWorkspaceId([], 1, 0), 0);
+        compare(WorkspaceLogic.nextWorkspaceId([1], 0, 0), 0);
+        compare(WorkspaceLogic.nextWorkspaceId([1], 2, 0), 0);
+        compare(WorkspaceLogic.nextWorkspaceId([1], 1, 0), 2);
+        compare(WorkspaceLogic.nextWorkspaceId([1, 2], 1, 0), 3);
+        compare(WorkspaceLogic.nextWorkspaceId([1, 3], 3, 0), 4);
+        compare(WorkspaceLogic.nextWorkspaceId([1, 2, 3, 4, 5], 5, 0), 6);
+        compare(WorkspaceLogic.nextWorkspaceId([1, 10], 10, 0), 2);
+        compare(WorkspaceLogic.nextWorkspaceId([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 10, 0), 0);
+        compare(WorkspaceLogic.nextWorkspaceId([11, 12], 12, 1), 13);
+        compare(WorkspaceLogic.nextWorkspaceId([11, 12], 13, 1), 0);
+        compare(WorkspaceLogic.nextWorkspaceId([12, 23], 12, 1), 13);
+        compare(WorkspaceLogic.nextWorkspaceId([23], 23, 1), 11);
+    }
+
+    function test_workspaceSlotStateTracksCreateAndActiveEmptyModes() {
+        compare(WorkspaceLogic.workspaceSlotState([], 1, 0), {
+            mode: "none",
+            id: 0
+        });
+        compare(WorkspaceLogic.workspaceSlotState([1], 0, 0), {
+            mode: "none",
+            id: 0
+        });
+        compare(WorkspaceLogic.workspaceSlotState([1], 1, 0), {
+            mode: "create",
+            id: 2
+        });
+        compare(WorkspaceLogic.workspaceSlotState([1], 2, 0), {
+            mode: "active-empty",
+            id: 2
+        });
+        compare(WorkspaceLogic.workspaceSlotState([1, 2], 4, 0), {
+            mode: "active-empty",
+            id: 4
+        });
+        compare(WorkspaceLogic.workspaceSlotState([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 10, 0), {
+            mode: "none",
+            id: 0
+        });
+        compare(WorkspaceLogic.workspaceSlotState([11, 12], 12, 1), {
+            mode: "create",
+            id: 13
+        });
+        compare(WorkspaceLogic.workspaceSlotState([11, 12], 13, 1), {
+            mode: "active-empty",
+            id: 13
+        });
+    }
+
+    function test_compactPlanSkipsActiveEmptySlotAndCompactsGapsOnLeave() {
+        compare(WorkspaceLogic.compactPlan([], 1, 0), null);
+        compare(WorkspaceLogic.compactPlan([1, 2, 3], 2, 0), null);
+        // Active on empty workspace 2: keep 2 reserved until the user leaves.
+        compare(WorkspaceLogic.compactPlan([1, 3], 2, 0), null);
+        // Leaving workspace 2 for 1 or 3 compacts 3 -> 2.
+        compare(WorkspaceLogic.compactPlan([1, 3], 1, 0), {
+            moves: [[3, 2]],
+            targets: {
+                "3": 2
+            },
+            key: "3>2"
+        });
+        compare(WorkspaceLogic.compactPlan([1, 3], 3, 0), {
+            moves: [[3, 2]],
+            targets: {
+                "3": 2
+            },
+            key: "3>2"
+        });
+        // Active on empty workspace 1: keep 1 reserved until the user leaves.
+        compare(WorkspaceLogic.compactPlan([2, 3], 1, 0), null);
+        compare(WorkspaceLogic.compactPlan([2, 3], 2, 0), {
+            moves: [[2, 1], [3, 2]],
+            targets: {
+                "2": 1,
+                "3": 2
+            },
+            key: "2>1,3>2"
+        });
+        // Active on empty workspace 2 with another inactive gap at 4 compacts 5 -> 4 only.
+        compare(WorkspaceLogic.compactPlan([1, 3, 5], 2, 0), {
+            moves: [[5, 4]],
+            targets: {
+                "5": 4
+            },
+            key: "5>4"
+        });
+        // Per-monitor block isolation ignores guest workspaces from other blocks.
+        compare(WorkspaceLogic.compactPlan([11, 13, 23], 11, 1), {
+            moves: [[13, 12]],
+            targets: {
+                "13": 12
+            },
+            key: "13>12"
+        });
+        compare(WorkspaceLogic.compactPlan([23], 23, 1), null);
+    }
 }

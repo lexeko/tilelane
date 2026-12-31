@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import qs.Commons as Commons
 import "../BarGeometry.js" as BarGeometry
+import "../WorkspaceLogic.js" as WorkspaceLogic
 
 Item {
     id: root
@@ -14,11 +15,73 @@ Item {
     required property var pinnedApplications
     required property var bar
     required property real sectionGap
+    property var workspaceModel: null
     property string screenName: ""
     property real barHeight: 44
     property real uiScale: 1
     readonly property real buttonHeight: Math.max(24 * uiScale, barHeight - 8 * uiScale)
     readonly property bool overflowing: taskArea.overflowing
+    readonly property var occupiedWorkspaceIds: {
+        const ids = [];
+        const children = taskRow.children;
+        for (let index = 0; index < children.length; index++) {
+            const id = children[index].taskWorkspaceId;
+            if (typeof id === "number" && id > 0 && ids.indexOf(id) === -1)
+                ids.push(id);
+        }
+        return ids;
+    }
+    readonly property int activeWorkspaceId: {
+        if (!workspaceModel)
+            return 0;
+        workspaceModel.revision;
+        return workspaceModel.activeIdForMonitor(screenName);
+    }
+    readonly property int workspaceBlock: {
+        if (!workspaceModel)
+            return 0;
+        workspaceModel.revision;
+        workspaceModel.blocks;
+        return workspaceModel.blockForMonitor(screenName);
+    }
+    readonly property var workspaceSlot: {
+        if (!workspaceModel)
+            return {
+                mode: "none",
+                id: 0
+            };
+        workspaceModel.revision;
+        workspaceModel.blocks;
+        return WorkspaceLogic.workspaceSlotState(occupiedWorkspaceIds, activeWorkspaceId, workspaceBlock);
+    }
+    readonly property string newWorkspaceMode: workspaceSlot.mode
+    readonly property bool newWorkspaceActiveEmpty: newWorkspaceMode === "active-empty"
+    readonly property int nextWorkspaceId: workspaceSlot.id
+    readonly property string nextWorkspaceLabel: workspaceModel && nextWorkspaceId > 0 ? workspaceModel.labelForId(nextWorkspaceId) : ""
+    readonly property int inlineEmptyBeforeIndex: {
+        if (!newWorkspaceActiveEmpty || pinDragging || draggedGroup > 0 || !workspaceModel)
+            return -1;
+        if (WorkspaceLogic.blockOf(nextWorkspaceId) !== workspaceBlock)
+            return -1;
+        const children = taskRow.children;
+        let bestIndex = -1;
+        for (let index = 0; index < children.length; index++) {
+            const child = children[index];
+            const id = child.taskWorkspaceId;
+            if (typeof id !== "number" || typeof child.index !== "number")
+                continue;
+            if (WorkspaceLogic.blockOf(id) === workspaceBlock && id > nextWorkspaceId) {
+                if (bestIndex === -1 || child.index < bestIndex)
+                    bestIndex = child.index;
+            }
+        }
+        return bestIndex;
+    }
+    readonly property bool newWorkspaceAvailable: nextWorkspaceId > 0 && nextWorkspaceLabel !== "" && taskArea.width >= newWorkspaceButton.width
+    readonly property bool newWorkspaceOverlay: taskArea.overflowing || taskRow.implicitWidth + taskRow.spacing + newWorkspaceButton.width > taskArea.width
+    readonly property color newWorkspaceBackdrop: bar && "background" in bar ? Commons.Util.alpha(bar.background, 1) : Commons.Color.bar && Commons.Color.bar.background ? Commons.Util.alpha(Commons.Color.bar.background, 1) : Commons.Color.menu && Commons.Color.menu.background ? Commons.Util.alpha(Commons.Color.menu.background, 1) : "transparent"
+    readonly property bool newWorkspaceShown: newWorkspaceAvailable && inlineEmptyBeforeIndex === -1 && !pinDragging && draggedGroup === 0 && (newWorkspaceActiveEmpty || (!(bar && bar.activePopout) && (laneHover.hovered || newWorkspaceButton.activeFocus)))
+    readonly property alias newWorkspaceControl: newWorkspaceButton
     // Observe both delegate lifetime and title/font measurements. Assigned
     // widths never feed back into these natural widths.
     readonly property var preferredWidths: {
@@ -182,7 +245,28 @@ Item {
         return false;
     }
 
+    function activateNewWorkspace() {
+        if (nextWorkspaceId <= 0 || !workspaceModel)
+            return false;
+        if (bar)
+            bar.hideTooltip(newWorkspaceButton);
+        if (newWorkspaceActiveEmpty) {
+            if (bar && typeof bar.toggleStartMenu === "function")
+                return bar.toggleStartMenu(screenName);
+            return false;
+        }
+        if (newWorkspaceButton.focus)
+            newWorkspaceButton.focus = false;
+        if (bar && bar.activePopout && typeof bar.activePopout.close === "function")
+            bar.activePopout.close();
+        return workspaceModel.activate(nextWorkspaceId, screenName);
+    }
+
     clip: true
+
+    HoverHandler {
+        id: laneHover
+    }
 
     Connections {
         target: root.pinnedApplications
@@ -344,6 +428,7 @@ Item {
                         Item {
                             id: taskDelegate
 
+                            required property int index
                             required property string workspaceLabel
                             required property int taskWorkspaceId
                             required property string address
@@ -357,20 +442,102 @@ Item {
                             required property bool fullscreen
                             required property bool maximized
                             required property bool floating
+                            readonly property bool showInlineEmpty: index === root.inlineEmptyBeforeIndex
+                            readonly property real inlineEmptyReserve: showInlineEmpty ? root.px(26) + taskRow.spacing : 0
                             readonly property real preferredWidth: Math.min(root.px(224), taskButton.implicitWidth + handle.width)
 
                             function openContextMenu() {
                                 return taskButton.openContextMenu();
                             }
 
-                            width: Math.min(preferredWidth, root.taskWidthCap)
+                            width: Math.min(preferredWidth, root.taskWidthCap) + inlineEmptyReserve
                             height: taskButton.implicitHeight
                             opacity: root.draggedGroup && root.draggedGroup === taskWorkspaceId ? 0.55 : 1
+
+                            Rectangle {
+                                id: inlineEmptyButton
+
+                                objectName: "inlineEmptyWorkspaceButton"
+                                readonly property bool tooltipHovered: inlineEmptyPointer.containsMouse && !inlineEmptyPointer.pressed
+                                readonly property string hintText: root.nextWorkspaceLabel !== "" ? "Open Start on workspace " + root.nextWorkspaceLabel : ""
+
+                                visible: taskDelegate.showInlineEmpty
+                                x: 0
+                                width: visible ? root.px(26) : 0
+                                height: parent.height
+                                radius: root.px(4)
+                                color: Commons.Style.selectedAccentFill
+                                border.color: Commons.Color.accent
+                                border.width: activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
+                                activeFocusOnTab: visible || activeFocus
+
+                                onActiveFocusChanged: {
+                                    if (activeFocus && !visible)
+                                        focus = false;
+                                }
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: hintText
+                                Accessible.description: "Active empty workspace"
+                                Accessible.onPressAction: root.activateNewWorkspace()
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: parent.radius
+                                    color: inlineEmptyPointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : inlineEmptyPointer.containsMouse || inlineEmptyButton.activeFocus ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : "transparent"
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.nextWorkspaceLabel
+                                    textFormat: Text.PlainText
+                                    color: Commons.Color.bar.text
+                                    font.family: Commons.Style.font.family
+                                    font.pixelSize: Commons.Style.font.body
+                                    font.weight: Font.Medium
+                                }
+
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width - root.px(10)
+                                    height: root.px(2)
+                                    radius: height / 2
+                                    color: Commons.Color.accent
+                                }
+
+                                BarMouseArea {
+                                    id: inlineEmptyPointer
+
+                                    bar: root.bar
+                                    forwardPress: function (button) {
+                                        if (button !== Qt.LeftButton)
+                                            return false;
+                                        return root.activateNewWorkspace();
+                                    }
+
+                                    anchors.fill: parent
+                                    enabled: inlineEmptyButton.visible
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: if (root.bar && inlineEmptyButton.hintText !== "")
+                                        root.bar.showTooltip(inlineEmptyButton, inlineEmptyButton.hintText, 550)
+                                    onExited: if (root.bar)
+                                        root.bar.hideTooltip(inlineEmptyButton)
+                                    onClicked: root.activateNewWorkspace()
+                                }
+
+                                Keys.onSpacePressed: root.activateNewWorkspace()
+                                Keys.onReturnPressed: root.activateNewWorkspace()
+                                Keys.onEnterPressed: root.activateNewWorkspace()
+                            }
 
                             Rectangle {
                                 id: handle
 
                                 readonly property bool tooltipHovered: pointer.containsMouse && !pointer.pressed
+                                x: taskDelegate.inlineEmptyReserve
                                 visible: taskDelegate.workspaceLabel !== ""
                                 width: visible ? root.px(26) : 0
                                 height: parent.height
@@ -398,7 +565,7 @@ Item {
                                     preventStealing: true
                                     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                                     onEntered: if (root.bar)
-                                        root.bar.showTooltip(handle, "Drag to renumber workspaces", 550)
+                                        root.bar.showTooltip(handle, "Drag to reorder workspaces", 550)
                                     onExited: if (root.bar)
                                         root.bar.hideTooltip(handle)
                                     onPressed: function (event) {
@@ -428,7 +595,7 @@ Item {
                                 id: taskButton
 
                                 anchors.fill: parent
-                                anchors.leftMargin: handle.width
+                                anchors.leftMargin: taskDelegate.inlineEmptyReserve + handle.width
                                 windowAddress: taskDelegate.address
                                 title: taskDelegate.title
                                 appId: taskDelegate.appId
@@ -522,6 +689,112 @@ Item {
                 uiScale: root.uiScale
                 bar: root.bar
                 onClicked: taskArea.scrollBy(Math.min(root.px(180), Math.max(root.px(90), taskViewport.width * 0.55)))
+            }
+
+            Rectangle {
+                id: newWorkspaceButton
+
+                objectName: "newWorkspaceButton"
+                readonly property bool tooltipHovered: newWorkspacePointer.containsMouse && !newWorkspacePointer.pressed
+                readonly property string hintText: root.nextWorkspaceLabel === "" ? "" : root.newWorkspaceActiveEmpty ? "Open Start on workspace " + root.nextWorkspaceLabel : "Open workspace " + root.nextWorkspaceLabel
+
+                x: root.newWorkspaceOverlay ? (taskArea.overflowing ? Math.max(0, moreTasksButton.x - width - root.px(4)) : Math.max(0, taskArea.width - width)) : taskRow.implicitWidth + taskRow.spacing
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.px(26)
+                height: root.buttonHeight
+                radius: root.px(4)
+                z: 5
+                opacity: root.newWorkspaceShown ? 1 : 0
+                visible: opacity > 0.01
+                color: root.newWorkspaceOverlay ? root.newWorkspaceBackdrop : "transparent"
+                border.color: Commons.Color.accent
+                border.width: activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
+                activeFocusOnTab: root.newWorkspaceAvailable || activeFocus
+
+                onActiveFocusChanged: {
+                    if (activeFocus && !root.newWorkspaceAvailable)
+                        focus = false;
+                }
+
+                Accessible.role: Accessible.Button
+                Accessible.name: hintText
+                Accessible.description: root.newWorkspaceActiveEmpty ? "Active empty workspace" : "New workspace"
+                Accessible.onPressAction: root.activateNewWorkspace()
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: root.bar && typeof root.bar.motionDuration === "function" ? root.bar.motionDuration(120) : 120
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: root.newWorkspaceActiveEmpty ? Commons.Style.selectedAccentFill : "transparent"
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: newWorkspacePointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : newWorkspacePointer.containsMouse || newWorkspaceButton.activeFocus ? (root.newWorkspaceActiveEmpty ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : Commons.Style.selectedAccentFill) : "transparent"
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: root.px(20)
+                    height: width
+                    radius: root.px(3)
+                    color: "transparent"
+                    border.color: newWorkspacePointer.containsMouse || newWorkspacePointer.pressed || newWorkspaceButton.activeFocus ? Commons.Color.accent : Commons.Util.alpha(Commons.Color.bar.text, 0.42)
+                    border.width: root.newWorkspaceActiveEmpty ? 0 : Math.max(1, Math.round(root.px(1)))
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.nextWorkspaceLabel
+                        textFormat: Text.PlainText
+                        color: root.newWorkspaceActiveEmpty ? Commons.Color.bar.text : newWorkspacePointer.containsMouse || newWorkspacePointer.pressed || newWorkspaceButton.activeFocus ? Commons.Color.accent : Commons.Util.alpha(Commons.Color.bar.text, 0.78)
+                        font.family: Commons.Style.font.family
+                        font.pixelSize: Commons.Style.font.body
+                        font.weight: Font.Medium
+                    }
+                }
+
+                Rectangle {
+                    visible: root.newWorkspaceActiveEmpty
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    width: parent.width - root.px(10)
+                    height: root.px(2)
+                    radius: height / 2
+                    color: Commons.Color.accent
+                }
+
+                BarMouseArea {
+                    id: newWorkspacePointer
+
+                    bar: root.bar
+                    forwardPress: function (button) {
+                        if (button !== Qt.LeftButton)
+                            return false;
+                        return root.activateNewWorkspace();
+                    }
+
+                    anchors.fill: parent
+                    enabled: root.newWorkspaceShown
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: if (root.bar && newWorkspaceButton.hintText !== "")
+                        root.bar.showTooltip(newWorkspaceButton, newWorkspaceButton.hintText, 550)
+                    onExited: if (root.bar)
+                        root.bar.hideTooltip(newWorkspaceButton)
+                    onClicked: root.activateNewWorkspace()
+                }
+
+                Keys.onSpacePressed: root.activateNewWorkspace()
+                Keys.onReturnPressed: root.activateNewWorkspace()
+                Keys.onEnterPressed: root.activateNewWorkspace()
             }
         }
     }

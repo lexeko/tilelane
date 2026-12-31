@@ -20,7 +20,7 @@ The settings are `bar.tilelaneSuperStart` and `bar.tilelaneTranslucent` in
 
 ## Layout
 
-Drag the number before a group of windows to renumber workspaces on that
+Drag the number before a group of windows to reorder workspaces on that
 monitor. A line shows where the workspace will land. Drag 3 before 1 and
 the old workspaces 1 and 2 become 2 and 3. Empty numbers stay free.
 Drop outside the task area to cancel.

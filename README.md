@@ -33,7 +33,7 @@ For an installation without Git, see [manual installation](docs/recovery.md#manu
 - Click the logo to open Start. Type to filter the app grid. Use the arrow keys
   to select an app, Enter to launch it, or Ctrl+Space to pin or unpin it. Tab moves
   to Places. You can also click the pin in the top-right corner of an app.
-- Drag the number before a group of windows onto another group to renumber
+- Drag the number before a group of windows onto another group to reorder
   the workspaces. Drag 2 before 1 and Super+1 now opens the former workspace 2.
   Super+2 opens the former workspace 1. Hold near either edge to scroll.
 - Start pins and taskbar pins are independent. Drag a taskbar pin or

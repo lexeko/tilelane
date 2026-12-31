@@ -10,6 +10,7 @@ import "qml/BarGeometry.js" as BarGeometry
 import "qml/PanelRouting.js" as PanelRouting
 import "qml/StatusWidgetLogic.js" as StatusWidgetLogic
 import "qml/SuperStartLogic.js" as SuperStartLogic
+import "qml/WorkspaceLogic.js" as WorkspaceLogic
 import "qml/components"
 import "qml/models"
 import qs.Commons as Commons
@@ -379,6 +380,14 @@ Item {
                 return menu;
         }
         return null;
+    }
+
+    function toggleStartMenu(screenName) {
+        const menu = startMenuFor(screenName);
+        if (!menu)
+            return false;
+        menu.toggle();
+        return menu.open;
     }
 
     function toggleFocusedStartMenu() {
@@ -1054,6 +1063,55 @@ Item {
             minimizedOrigins: globalActions.fallbackOrigins
         }
 
+        property string failedCompactKey: ""
+        readonly property var compactPlan: {
+            if (!globalWindows.initialized || !globalActions.originsLoaded || screenWindows.monitorName === "" || taskLane.draggedGroup > 0)
+                return null;
+            globalWorkspaces.revision;
+            globalWorkspaces.blocks;
+            return WorkspaceLogic.compactPlan(taskLane.occupiedWorkspaceIds, taskLane.activeWorkspaceId, globalWorkspaces.blockForMonitor(screenWindows.monitorName));
+        }
+
+        function scheduleCompact() {
+            if (!compactPlan || compactPlan.key === failedCompactKey) {
+                compactDelay.stop();
+                return;
+            }
+            if (!globalWorkspaces.busy)
+                compactDelay.restart();
+        }
+
+        onCompactPlanChanged: {
+            if (!compactPlan || compactPlan.key !== failedCompactKey)
+                failedCompactKey = "";
+            scheduleCompact();
+        }
+
+        Timer {
+            id: compactDelay
+
+            interval: 180
+            onTriggered: {
+                if (!barWindow.compactPlan || barWindow.compactPlan.key === barWindow.failedCompactKey || globalWorkspaces.busy)
+                    return;
+                globalWorkspaces.compact(taskLane.occupiedWorkspaceIds, taskLane.activeWorkspaceId, screenWindows.monitorName, globalActions.fallbackOrigins);
+            }
+        }
+
+        Connections {
+            target: globalWorkspaces
+
+            function onBusyChanged() {
+                if (!globalWorkspaces.busy)
+                    barWindow.scheduleCompact();
+            }
+
+            function onCompactFailed(monitorName, planKey) {
+                if (monitorName === screenWindows.monitorName)
+                    barWindow.failedCompactKey = planKey;
+            }
+        }
+
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
@@ -1145,6 +1203,7 @@ Item {
                 globalWorkspaces.reorder(tasks.workspacePath(source, target), screenWindows.monitorName, globalActions.fallbackOrigins);
             }
             actions: globalActions
+            workspaceModel: globalWorkspaces
             applicationCatalog: globalApplications
             pinnedApplications: taskbarPinnedApplications
             bar: root

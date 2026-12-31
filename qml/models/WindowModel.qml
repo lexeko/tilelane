@@ -14,6 +14,7 @@ Item {
     property int nextGeneration: 1
     property int nextOrder: 1
     property var sourcesByAddress: ({})
+    property bool activeWindowCleared: false
     readonly property string applicationProbePath: decodeURIComponent(String(Qt.resolvedUrl("../../scripts/window-application-identities")).replace(/^file:\/\//, ""))
 
     function allocateGeneration() {
@@ -97,6 +98,14 @@ Item {
             remove(key, record.generation, toplevelFor(key));
     }
 
+    function syncAll() {
+        for (let index = 0; index < trackers.count; index++) {
+            const tracker = trackers.objectAt(index);
+            if (tracker && typeof tracker.sync === "function")
+                tracker.sync();
+        }
+    }
+
     function upsert(raw, source) {
         const address = WindowState.normalizeAddress(raw.address);
         if (address === "")
@@ -156,6 +165,16 @@ Item {
             // handle or delegate teardown misses its corresponding signal.
             if (event.name === "closewindow")
                 root.closeAddress(event.data);
+            // Quickshell retains the previous active toplevel when Hyprland
+            // emits an empty activewindowv2 (for example on an empty workspace).
+            if (event.name === "activewindowv2") {
+                const address = WindowState.normalizeAddress(event.data);
+                const cleared = address === "" || address === "0x0";
+                if (cleared !== root.activeWindowCleared) {
+                    root.activeWindowCleared = cleared;
+                    root.syncAll();
+                }
+            }
             if (["changefloatingmode", "fullscreen", "movewindow", "movewindowv2", "configreloaded"].indexOf(event.name) !== -1 && !windowDetailsRefresh.running)
                 windowDetailsRefresh.start();
         }
@@ -232,7 +251,7 @@ Item {
                     "tags": ipc.tags,
                     "monitorId": monitor ? Number(monitor.id) : Number(ipc.monitor === undefined ? -1 : ipc.monitor),
                     "monitorName": monitor ? String(monitor.name || "") : "",
-                    "active": (toplevel && toplevel.activated === true) || (wayland && wayland.activated === true),
+                    "active": !root.activeWindowCleared && ((toplevel && toplevel.activated === true) || (wayland && wayland.activated === true)),
                     "urgent": toplevel && toplevel.urgent === true,
                     "minimized": wayland && wayland.minimized === true,
                     "fullscreen": (wayland && wayland.fullscreen === true) || (Number(ipc.fullscreen || ipc.fullscreenClient || 0) & 2) !== 0,

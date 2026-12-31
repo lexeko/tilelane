@@ -5,7 +5,7 @@
 - Browse apps in a three-column Start grid. Type to filter apps and clear
   the search with ×. Places stays visible on the right.
 - Find Omarchy menu, status indicators and System at the bottom of Start.
-- Drag a workspace number in the taskbar to renumber the workspaces on
+- Drag a workspace number in the taskbar to reorder the workspaces on
   that monitor. Windows stay together.
 - A short line marks minimized windows. A dot marks windows that need attention.
 - Start shows only the logo in your theme’s accent color.

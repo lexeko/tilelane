@@ -1,0 +1,503 @@
+import QtQuick
+import QtTest
+import "../../qml/WorkspaceLogic.js" as WorkspaceLogic
+import "../../qml/components"
+
+TestCase {
+    id: testCase
+
+    name: "NewWorkspaceButton"
+    when: windowShown
+    visible: true
+    width: 640
+    height: 160
+
+    property var activations: []
+    property var startToggles: []
+    property string shownHint: ""
+    property var hintTarget: null
+
+    QtObject {
+        id: fakePins
+
+        property var pins: ["alpha"]
+        property int revision: 0
+        property bool loaded: true
+
+        function isPinned(desktopId) {
+            return pins.indexOf(desktopId) !== -1;
+        }
+    }
+
+    QtObject {
+        id: fakeCatalog
+
+        property int indexRevision: 0
+        property int revision: 0
+
+        function presentationForId(desktopId) {
+            return {
+                id: desktopId,
+                name: desktopId,
+                icon: ""
+            };
+        }
+
+        function entryForId(desktopId) {
+            return presentationForId(desktopId);
+        }
+
+        function iconSource(name) {
+            return "";
+        }
+
+        function launch() {
+            return true;
+        }
+
+        function launchFromPointer() {
+            return true;
+        }
+    }
+
+    QtObject {
+        id: fakeWorkspaces
+
+        property int revision: 0
+        property var blocks: ({
+                "eDP-1": 0,
+                "DP-1": 1
+            })
+        property var activeByMonitor: ({
+                "eDP-1": 1,
+                "DP-1": 12
+            })
+
+        function activeIdForMonitor(monitorName) {
+            return Number(activeByMonitor[monitorName] || 0);
+        }
+
+        function blockForMonitor(monitorName) {
+            return monitorName in blocks ? blocks[monitorName] : 0;
+        }
+
+        function labelForId(id) {
+            return WorkspaceLogic.label(id);
+        }
+
+        function activate(id, monitorName) {
+            testCase.activations = testCase.activations.concat([
+                {
+                    id: id,
+                    monitor: monitorName
+                }
+            ]);
+            const next = Object.assign({}, activeByMonitor);
+            next[monitorName] = id;
+            activeByMonitor = next;
+            revision++;
+            return true;
+        }
+    }
+
+    QtObject {
+        id: fakeBar
+
+        property real barHeight: 44
+        property color background: "#111111"
+        property var activePopout: null
+        property bool reducedMotion: true
+
+        function motionDuration(duration) {
+            return reducedMotion ? 0 : duration;
+        }
+
+        function shortcut(description) {
+            return "";
+        }
+
+        function showTooltip(target, text) {
+            if (target && target.tooltipHovered) {
+                testCase.shownHint = text;
+                testCase.hintTarget = target;
+            }
+        }
+
+        function hideTooltip(target) {
+            if (testCase.hintTarget === target) {
+                testCase.shownHint = "";
+                testCase.hintTarget = null;
+            }
+        }
+
+        function clearTooltip() {
+            testCase.shownHint = "";
+            testCase.hintTarget = null;
+        }
+
+        function requestPopout(owner) {
+            activePopout = owner;
+        }
+
+        function releasePopout(owner) {
+            if (activePopout === owner)
+                activePopout = null;
+        }
+
+        function registerClickTarget(target) {
+        }
+
+        function unregisterClickTarget(target) {
+        }
+
+        function toggleStartMenu(screenName) {
+            testCase.startToggles = testCase.startToggles.concat([screenName]);
+            return true;
+        }
+    }
+
+    ListModel {
+        id: taskModel
+    }
+
+    Item {
+        id: barSurface
+
+        x: 0
+        y: 96
+        width: 640
+        height: 44
+
+        TaskLane {
+            id: taskLane
+
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            sectionGap: 12
+            model: taskModel
+            actions: null
+            workspaceModel: fakeWorkspaces
+            applicationCatalog: fakeCatalog
+            pinnedApplications: fakePins
+            bar: fakeBar
+            barHeight: fakeBar.barHeight
+            uiScale: 1
+            screenName: "eDP-1"
+        }
+    }
+
+    function setTasks(entries) {
+        taskModel.clear();
+        for (let index = 0; index < entries.length; index++) {
+            const entry = entries[index];
+            taskModel.append({
+                workspaceLabel: entry.label,
+                taskWorkspaceId: entry.workspaceId,
+                address: "0x" + (index + 1),
+                title: entry.title || ("App " + (index + 1)),
+                appId: "app",
+                desktopId: "app",
+                iconName: "",
+                active: entry.active === true,
+                urgent: false,
+                minimized: false,
+                fullscreen: false,
+                maximized: false,
+                floating: false
+            });
+        }
+        waitForRendering(taskLane);
+    }
+
+    function centerInCase(item) {
+        return item.mapToItem(testCase, item.width / 2, item.height / 2);
+    }
+
+    function init() {
+        barSurface.width = 640;
+        taskLane.screenName = "eDP-1";
+        taskLane.uiScale = 1;
+        taskLane.draggedGroup = 0;
+        taskLane.cancelPinDrag();
+        fakeBar.activePopout = null;
+        fakeBar.reducedMotion = true;
+        fakeWorkspaces.activeByMonitor = {
+            "eDP-1": 1,
+            "DP-1": 12
+        };
+        fakeWorkspaces.revision++;
+        activations = [];
+        startToggles = [];
+        shownHint = "";
+        hintTarget = null;
+        mouseMove(testCase, 620, 10);
+        setTasks([
+            {
+                label: "1",
+                workspaceId: 1,
+                title: "Browser",
+                active: true
+            }
+        ]);
+    }
+
+    function cleanup() {
+        fakeBar.activePopout = null;
+        mouseMove(testCase, 620, 10);
+    }
+
+    function test_hiddenUntilHoveredAndActivatesNextWorkspace() {
+        const button = taskLane.newWorkspaceControl;
+        compare(taskLane.nextWorkspaceId, 2);
+        compare(taskLane.nextWorkspaceLabel, "2");
+        verify(!taskLane.newWorkspaceShown);
+        verify(!button.visible);
+
+        // Hover empty space inside the taskbar.
+        const emptyPoint = taskLane.mapToItem(testCase, taskLane.width - 40, taskLane.height / 2);
+        mouseMove(testCase, emptyPoint.x, emptyPoint.y);
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown && button.visible;
+        }, 1000);
+        verify(!taskLane.newWorkspaceOverlay);
+
+        // Hover and click the new-workspace button.
+        const buttonPoint = centerInCase(button);
+        mouseMove(testCase, buttonPoint.x, buttonPoint.y);
+        compare(shownHint, "Open workspace 2");
+        mouseClick(testCase, buttonPoint.x, buttonPoint.y, Qt.LeftButton);
+
+        compare(activations.length, 1);
+        compare(activations[0].id, 2);
+        compare(activations[0].monitor, "eDP-1");
+        // Now on empty workspace 2, the badge stays visible in active-empty mode.
+        compare(taskLane.newWorkspaceMode, "active-empty");
+        verify(taskLane.newWorkspaceActiveEmpty);
+        compare(taskLane.nextWorkspaceId, 2);
+        compare(taskLane.nextWorkspaceLabel, "2");
+        verify(taskLane.newWorkspaceShown);
+        verify(button.visible);
+
+        // Moving the mouse away keeps the active empty workspace badge visible.
+        mouseMove(testCase, 620, 10);
+        verify(taskLane.newWorkspaceShown);
+        verify(button.visible);
+
+        // Opening a popout (e.g. Start menu) keeps the active empty workspace visible.
+        fakeBar.activePopout = fakeBar;
+        verify(taskLane.newWorkspaceShown);
+        fakeBar.activePopout = null;
+
+        // Clicking the active empty workspace badge toggles the Start menu on this monitor.
+        mouseMove(testCase, buttonPoint.x, buttonPoint.y);
+        compare(shownHint, "Open Start on workspace 2");
+        mouseClick(testCase, buttonPoint.x, buttonPoint.y, Qt.LeftButton);
+        compare(startToggles, ["eDP-1"]);
+        compare(activations.length, 1);
+
+        // Switching back to workspace 1 returns to hover-only create mode and hides when unhovered.
+        mouseMove(testCase, 620, 10);
+        fakeWorkspaces.activeByMonitor = {
+            "eDP-1": 1,
+            "DP-1": 12
+        };
+        fakeWorkspaces.revision++;
+        compare(taskLane.newWorkspaceMode, "create");
+        verify(!taskLane.newWorkspaceActiveEmpty);
+        tryVerify(function () {
+            return !taskLane.newWorkspaceShown && !button.visible;
+        }, 1000);
+    }
+
+    function test_openingAppOnActiveEmptyWorkspaceTransitionsToNextCreateSlot() {
+        const button = taskLane.newWorkspaceControl;
+        const point = taskLane.mapToItem(testCase, taskLane.width - 40, taskLane.height / 2);
+        mouseMove(testCase, point.x, point.y);
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown && button.visible;
+        }, 1000);
+        const buttonPoint = centerInCase(button);
+        mouseClick(testCase, buttonPoint.x, buttonPoint.y, Qt.LeftButton);
+        verify(taskLane.newWorkspaceActiveEmpty);
+        compare(taskLane.nextWorkspaceLabel, "2");
+
+        mouseMove(testCase, 620, 10);
+        verify(taskLane.newWorkspaceShown);
+
+        // Launching an app on workspace 2 moves 2 into the task list and resets to hover-only 3.
+        setTasks([
+            {
+                label: "1",
+                workspaceId: 1,
+                title: "Browser"
+            },
+            {
+                label: "2",
+                workspaceId: 2,
+                title: "Terminal",
+                active: true
+            }
+        ]);
+        compare(taskLane.newWorkspaceMode, "create");
+        compare(taskLane.nextWorkspaceId, 3);
+        compare(taskLane.nextWorkspaceLabel, "3");
+        tryVerify(function () {
+            return !taskLane.newWorkspaceShown && !button.visible;
+        }, 1000);
+    }
+
+    function test_multiMonitorUsesMonitorBlockAndLabel() {
+        taskLane.screenName = "DP-1";
+        setTasks([
+            {
+                label: "1",
+                workspaceId: 11,
+                title: "Mail"
+            },
+            {
+                label: "2",
+                workspaceId: 12,
+                title: "Terminal",
+                active: true
+            }
+        ]);
+        compare(taskLane.nextWorkspaceId, 13);
+        compare(taskLane.nextWorkspaceLabel, "3");
+
+        const point = taskLane.mapToItem(testCase, taskLane.width - 40, taskLane.height / 2);
+        mouseMove(testCase, point.x, point.y);
+        const button = taskLane.newWorkspaceControl;
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown && button.visible;
+        }, 1000);
+
+        const buttonPoint = centerInCase(button);
+        mouseClick(testCase, buttonPoint.x, buttonPoint.y, Qt.LeftButton);
+        compare(activations.length, 1);
+        compare(activations[0].id, 13);
+        compare(activations[0].monitor, "DP-1");
+    }
+
+    function test_hoverDoesNotResizeTasksOrTriggerOverflow() {
+        const longTitle = "A long document title that fits comfortably in the bar";
+        setTasks([
+            {
+                label: "1",
+                workspaceId: 1,
+                title: longTitle,
+                active: true
+            },
+            {
+                label: "2",
+                workspaceId: 2,
+                title: longTitle
+            },
+            {
+                label: "3",
+                workspaceId: 3,
+                title: longTitle
+            }
+        ]);
+        const before = taskLane.sizingState();
+        verify(!before.overflow);
+
+        const point = taskLane.mapToItem(testCase, 100, taskLane.height / 2);
+        mouseMove(testCase, point.x, point.y);
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown;
+        }, 1000);
+
+        const after = taskLane.sizingState();
+        compare(after.overflow, before.overflow);
+        compare(after.cap, before.cap);
+        compare(after.contentWidth, before.contentWidth);
+        compare(after.tasks.length, before.tasks.length);
+        for (let index = 0; index < before.tasks.length; index++)
+            compare(after.tasks[index].width, before.tasks[index].width);
+    }
+
+    function test_hiddenDuringPopoutDragOrWhenNoTasks() {
+        const point = taskLane.mapToItem(testCase, taskLane.width - 40, taskLane.height / 2);
+        mouseMove(testCase, point.x, point.y);
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown;
+        }, 1000);
+
+        fakeBar.activePopout = fakeBar;
+        verify(!taskLane.newWorkspaceShown);
+        fakeBar.activePopout = null;
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown;
+        }, 1000);
+
+        taskLane.draggedGroup = 1;
+        verify(!taskLane.newWorkspaceShown);
+        taskLane.draggedGroup = 0;
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown;
+        }, 1000);
+
+        setTasks([]);
+        compare(taskLane.nextWorkspaceId, 0);
+        verify(!taskLane.newWorkspaceShown);
+    }
+
+    function test_keyboardFocusRevealsAndActivates() {
+        const button = taskLane.newWorkspaceControl;
+        verify(!taskLane.newWorkspaceShown);
+        button.forceActiveFocus();
+        tryVerify(function () {
+            return taskLane.newWorkspaceShown && button.visible;
+        }, 1000);
+        keyClick(Qt.Key_Return);
+        compare(activations.length, 1);
+        compare(activations[0].id, 2);
+    }
+
+    function test_activeEmptyGapRendersInlineInNumericOrder() {
+        setTasks([
+            {
+                label: "1",
+                workspaceId: 1,
+                title: "Browser"
+            },
+            {
+                label: "3",
+                workspaceId: 3,
+                title: "Code"
+            }
+        ]);
+        fakeWorkspaces.activeByMonitor = {
+            "eDP-1": 2,
+            "DP-1": 12
+        };
+        fakeWorkspaces.revision++;
+        waitForRendering(taskLane);
+
+        compare(taskLane.newWorkspaceMode, "active-empty");
+        compare(taskLane.nextWorkspaceId, 2);
+        compare(taskLane.inlineEmptyBeforeIndex, 1);
+        verify(!taskLane.newWorkspaceShown);
+        verify(!taskLane.newWorkspaceControl.visible);
+
+        function findByName(item, name) {
+            if (!item)
+                return null;
+            if (item.objectName === name && item.visible)
+                return item;
+            for (let index = 0; index < item.children.length; index++) {
+                const found = findByName(item.children[index], name);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
+
+        const inlineButton = findByName(taskLane, "inlineEmptyWorkspaceButton");
+        verify(inlineButton !== null);
+        const point = centerInCase(inlineButton);
+        mouseClick(testCase, point.x, point.y, Qt.LeftButton);
+        compare(startToggles, ["eDP-1"]);
+    }
+}

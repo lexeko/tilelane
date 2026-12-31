@@ -31,6 +31,10 @@ QtObject {
         return "#18ffffff";
     }
 
+    function normalFillFor() {
+        return "#10ffffff";
+    }
+
     function pressedFillFor() {
         return "#22ffffff";
     }

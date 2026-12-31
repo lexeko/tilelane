@@ -67,6 +67,72 @@ function focusCommand(id, block, monitorName) {
     return 'hl.dsp.focus({ workspace = "' + target + '" })';
 }
 
+function canActivate(id, block, monitorIds) {
+    const target = validId(id);
+    if (target === 0)
+        return false;
+    const ids = Array.isArray(monitorIds) ? monitorIds : [];
+    if (ids.length === 0)
+        return false;
+    return blockOf(target) === block || ids.indexOf(target) !== -1;
+}
+
+function nextWorkspaceId(occupiedIds, activeId, block) {
+    const ids = Array.isArray(occupiedIds) ? occupiedIds : [];
+    if (ids.length === 0)
+        return 0;
+    const current = validId(activeId);
+    if (current === 0 || ids.indexOf(current) === -1)
+        return 0;
+    const safeBlock = Math.max(0, Math.floor(Number(block) || 0));
+    const base = safeBlock * 10;
+    let highest = base;
+    const used = {};
+    for (let index = 0; index < ids.length; index++) {
+        const id = validId(ids[index]);
+        if (id === 0 || blockOf(id) !== safeBlock)
+            continue;
+        used[id] = true;
+        if (id > highest)
+            highest = id;
+    }
+    if (highest < base + 10)
+        return highest + 1;
+    for (let id = base + 1; id <= base + 10; id++) {
+        if (!used[id])
+            return id;
+    }
+    return 0;
+}
+
+function workspaceSlotState(occupiedIds, activeId, block) {
+    const ids = Array.isArray(occupiedIds) ? occupiedIds : [];
+    if (ids.length === 0)
+        return {
+            mode: "none",
+            id: 0
+        };
+    const current = validId(activeId);
+    if (current === 0)
+        return {
+            mode: "none",
+            id: 0
+        };
+    if (ids.indexOf(current) === -1)
+        return {
+            mode: "active-empty",
+            id: current
+        };
+    const next = nextWorkspaceId(ids, current, block);
+    return next > 0 ? {
+        mode: "create",
+        id: next
+    } : {
+        mode: "none",
+        id: 0
+    };
+}
+
 // A drop rotates the occupied workspace numbers. The compositor keeps each
 // workspace object, including its layout, windows and focus, in one piece.
 function reorderCommand(ids, block, monitor, origins) {
@@ -146,6 +212,125 @@ for _, item in ipairs(tags) do
 end
 `;
     return {code: code, targets: targets};
+}
+
+function compactPlan(occupiedIds, activeId, block) {
+    const ids = Array.isArray(occupiedIds) ? occupiedIds : [];
+    const safeBlock = Math.max(0, Math.floor(Number(block) || 0));
+    const base = safeBlock * 10;
+    const ownOccupied = [];
+    for (let index = 0; index < ids.length; index++) {
+        const id = validId(ids[index]);
+        if (id > 0 && blockOf(id) === safeBlock && ownOccupied.indexOf(id) === -1)
+            ownOccupied.push(id);
+    }
+    if (ownOccupied.length === 0)
+        return null;
+    ownOccupied.sort(function (left, right) { return left - right; });
+    const current = validId(activeId);
+    const reserveActive = current > 0 && blockOf(current) === safeBlock && ownOccupied.indexOf(current) === -1;
+    const moves = [];
+    const targets = {};
+    let slot = base + 1;
+    for (let index = 0; index < ownOccupied.length; index++) {
+        if (reserveActive && slot === current)
+            slot++;
+        const from = ownOccupied[index];
+        if (from !== slot) {
+            moves.push([from, slot]);
+            targets[from] = slot;
+        }
+        slot++;
+    }
+    if (moves.length === 0)
+        return null;
+    return {
+        moves: moves,
+        targets: targets,
+        key: moves.map(function (pair) { return pair[0] + ">" + pair[1]; }).join(",")
+    };
+}
+
+function compactCommand(occupiedIds, activeId, block, monitor, origins) {
+    if (!monitor)
+        return null;
+    const plan = compactPlan(occupiedIds, activeId, block);
+    if (!plan)
+        return null;
+    const hidden = [];
+    for (const address in origins) {
+        const id = validId(origins[address]);
+        if (plan.targets[id] && TaskLogic.validAddress(address))
+            hidden.push("[" + TaskLogic.luaString(address) + "]=" + id);
+    }
+    const movesLua = plan.moves.map(pair => "{" + pair[0] + "," + pair[1] + "}").join(",");
+    const targetsLua = plan.moves.map(pair => "[" + pair[0] + "]=" + pair[1]).join(",");
+    const sourcesLua = plan.moves.map(pair => "[" + pair[0] + "]=true").join(",");
+    const code = `
+local moves = {${movesLua}}
+local monitor = ${TaskLogic.luaString(monitor)}
+local origins = {${hidden.join(",")}}
+local targets = {${targetsLua}}
+local sources = {${sourcesLua}}
+local minimized, tags = {}, {}
+for _, w in ipairs(hl.get_windows()) do
+    local ws = w.workspace
+    if ws and ws.name == "${TaskLogic.minimizedWorkspace}" and origins[w.address] then
+        minimized[origins[w.address]] = true
+    elseif ws and ws.name == "${TaskLogic.omarchyMinimizedWorkspace}" then
+        for _, tag in ipairs(w.tags or {}) do
+            local id = tonumber(tag:match("^omarchy%-minimized%-from%-(%d+)$"))
+            if id then
+                minimized[id] = true
+                if targets[id] then
+                    table.insert(tags, {window = "address:" .. w.address, old = tag, new = "omarchy-minimized-from-" .. targets[id]})
+                end
+            end
+        end
+    end
+end
+for _, pair in ipairs(moves) do
+    local from, to = pair[1], pair[2]
+    local ws = hl.get_workspace(from)
+    if ws then
+        assert(not ws.special and ws.monitor and ws.monitor.name == monitor, "workspace changed monitors")
+    else
+        assert(minimized[from], "workspace disappeared")
+    end
+    if not sources[to] then
+        assert(not hl.get_workspace(to) and not minimized[to], "target workspace is in use")
+    end
+end
+
+local done = {}
+local ok, err = pcall(function()
+    for _, pair in ipairs(moves) do
+        local from, to = pair[1], pair[2]
+        local ws = hl.get_workspace(from)
+        if ws then
+            hl.dispatch(hl.dsp.workspace.change_id({workspace = tostring(from), id = to}))
+            assert(ws.id == to, "workspace compact failed")
+            table.insert(done, {from, to})
+        end
+    end
+end)
+if not ok then
+    for i = #done, 1, -1 do
+        local pair = done[i]
+        hl.dispatch(hl.dsp.workspace.change_id({workspace = tostring(pair[2]), id = pair[1]}))
+    end
+    error(err)
+end
+for _, item in ipairs(tags) do
+    hl.dispatch(hl.dsp.window.tag({window = item.window, tag = "-" .. item.old}))
+    hl.dispatch(hl.dsp.window.tag({window = item.window, tag = "+" .. item.new}))
+end
+`;
+    return {
+        code: code,
+        targets: plan.targets,
+        key: plan.key
+    };
 }
 
 function workspaceIds(values, defaultCount) {

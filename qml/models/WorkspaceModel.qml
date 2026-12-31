@@ -14,29 +14,54 @@ Item {
     property int revision: 0
     property var blocks: ({})
     readonly property int focusedId: Hyprland.focusedWorkspace ? Number(Hyprland.focusedWorkspace.id || 0) : 0
+    readonly property bool busy: renumber.running
 
     signal renumbered(var targets)
+    signal compactFailed(string monitorName, string planKey)
 
     function reorder(ids, monitor, origins) {
         if (renumber.running || !monitor)
-            return;
+            return false;
         const move = WorkspaceLogic.reorderCommand(ids, blockForMonitor(monitor), monitor, origins);
         if (!move)
-            return;
+            return false;
         renumber.targets = move.targets;
+        renumber.compactMonitor = "";
+        renumber.compactKey = "";
         renumber.command = ["hyprctl", "eval", move.code];
         renumber.running = true;
+        return true;
+    }
+
+    function compact(occupiedIds, activeId, monitor, origins) {
+        if (renumber.running || !monitor)
+            return false;
+        const move = WorkspaceLogic.compactCommand(occupiedIds, activeId, blockForMonitor(monitor), monitor, origins);
+        if (!move)
+            return false;
+        renumber.targets = move.targets;
+        renumber.compactMonitor = String(monitor);
+        renumber.compactKey = move.key;
+        renumber.command = ["hyprctl", "eval", move.code];
+        renumber.running = true;
+        return true;
     }
 
     Process {
         id: renumber
 
         property var targets
+        property string compactMonitor: ""
+        property string compactKey: ""
         onExited: function (exitCode) {
             if (exitCode === 0)
                 root.renumbered(targets);
+            else if (compactKey !== "")
+                root.compactFailed(compactMonitor, compactKey);
             else
                 console.warn("Tilelane could not renumber workspaces");
+            compactMonitor = "";
+            compactKey = "";
             Hyprland.refreshWorkspaces();
             Hyprland.refreshMonitors();
             Hyprland.refreshToplevels();
@@ -104,10 +129,11 @@ Item {
     function activate(id, monitorName) {
         const target = WorkspaceLogic.validId(id);
         const monitor = monitorName || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-        if (target === 0 || idsForMonitor(monitor).indexOf(target) === -1)
+        const block = blockForMonitor(monitor);
+        if (target === 0 || !WorkspaceLogic.canActivate(target, block, idsForMonitor(monitor)))
             return false;
         try {
-            Hyprland.dispatch(WorkspaceLogic.focusCommand(target, blockForMonitor(monitor), monitor));
+            Hyprland.dispatch(WorkspaceLogic.focusCommand(target, block, monitor));
             return true;
         } catch (error) {
             console.warn("Tilelane could not activate workspace " + target + ": " + error);
