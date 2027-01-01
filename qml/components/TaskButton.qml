@@ -36,6 +36,7 @@ Rectangle {
     readonly property real iconSize: px(20)
     readonly property real titleGap: px(7)
     readonly property real rightPadding: px(8)
+    readonly property int transitionDuration: bar && typeof bar.motionDuration === "function" ? bar.motionDuration(120) : 120
 
     function px(value) {
         return value * uiScale;
@@ -74,6 +75,13 @@ Rectangle {
     border.color: Commons.Color.accent
     border.width: activeFocus ? Math.max(1, Math.round(px(1))) : 0
     activeFocusOnTab: true
+
+    Behavior on color {
+        ColorAnimation {
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+    }
 
     Accessible.role: Accessible.Button
     Accessible.name: displayTitle
@@ -165,13 +173,36 @@ Rectangle {
 
     Rectangle {
         readonly property bool fullLine: root.windowActive || contextMenu.open
-        visible: fullLine || root.minimized || root.urgent
+        readonly property bool shown: fullLine || root.minimized || root.urgent
+        opacity: shown ? 1 : 0
+        visible: opacity > 0.01
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: fullLine ? parent.width - root.px(10) : root.px(root.urgent ? 5 : 14)
         height: root.px(root.urgent && !fullLine ? 5 : 2)
         radius: height / 2
         color: root.urgent ? Commons.Color.urgent : fullLine ? Commons.Color.accent : Commons.Color.bar.text
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.transitionDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Behavior on width {
+            NumberAnimation {
+                duration: root.transitionDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: root.transitionDuration
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     TaskContextMenu {

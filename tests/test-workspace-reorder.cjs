@@ -90,86 +90,84 @@ assert(first.id == 12 and not spaces[11])
 const result = spawnSync('lua', ['-'], { input: script, encoding: 'utf8' });
 assert.equal(result.status, 0, result.stderr || String(result.error));
 
-const compact = logic.compactCommand([11, 13, 15], 11, 1, 'DP-1', { '0xabc': '13' });
-assert.deepEqual({ ...compact.targets }, { 13: 12, 15: 13 });
-assert.equal(compact.key, '13>12,15>13');
-assert.equal(logic.compactCommand([11, 13], 12, 1, 'DP-1', {}), null);
-assert.equal(logic.compactCommand([11, 13], 11, 1, '', {}), null);
+// Reordering across unoccupied gap slots: dragging 13 onto empty 12 vacates 13;
+// dragging 14 onto empty 12 across multi-slot gap (12, 13) vacates both 13 and 14;
+// dragging 13 onto an active empty 12 focuses 12 so the compositor vacates trailing 13.
+const pathIntoGap = logic.reorderPath(13, 12, 1, [11, 13]);
+assert.deepEqual({ ids: [...pathIntoGap.ids], emptyIds: [...pathIntoGap.emptyIds] }, { ids: [13, 12], emptyIds: [12] });
+const moveIntoGap = logic.reorderCommand(pathIntoGap.ids, 1, 'DP-1', {}, pathIntoGap.emptyIds);
+assert.deepEqual({ ...moveIntoGap.targets }, { 13: 12, 12: 13 });
 
-const compactScript = `
-local first, third, fifth, blocker = {}, {}, {}, {}
-local spaces, windows, calls, failAt
+const pathMultiGap = logic.reorderPath(14, 12, 1, [11, 14]);
+assert.deepEqual({ ids: [...pathMultiGap.ids], emptyIds: [...pathMultiGap.emptyIds] }, { ids: [14, 13, 12], emptyIds: [13, 12] });
+const moveMultiGap = logic.reorderCommand(pathMultiGap.ids, 1, 'DP-1', {}, pathMultiGap.emptyIds);
+assert.deepEqual({ ...moveMultiGap.targets }, { 14: 12, 13: 14, 12: 13 });
+
+const gapScript = `
+local first, third, fourth, activeEmpty, intruder = {}, {}, {}, {}, {}
+local spaces, windows, focused, calls
 local function reset()
-    spaces = { [11] = first, [13] = third, [15] = fifth }
-    for id, ws in pairs(spaces) do ws.id, ws.monitor = id, {name = "DP-1"} end
-    windows, calls, failAt = {}, 0, nil
+    spaces = { [11] = first, [13] = third }
+    first.id, first.monitor, first.windows = 11, {name = "DP-1"}, 1
+    third.id, third.monitor, third.windows = 13, {name = "DP-1"}, 1
+    windows, focused, calls = {}, nil, 0
 end
 local function dispatch(cmd)
-    if cmd.tag then
-        local tags = windows[1].tags
-        if cmd.tag:sub(1, 1) == "-" then
-            assert(table.remove(tags) == cmd.tag:sub(2))
-        else
-            table.insert(tags, cmd.tag:sub(2))
-        end
-        return
+    if cmd.workspace and cmd.id then
+        calls = calls + 1
+        local from, to = tonumber(cmd.workspace), cmd.id
+        assert(not spaces[to] and spaces[from])
+        spaces[to], spaces[from] = spaces[from], nil
+        spaces[to].id = to
+    elseif cmd.workspace then
+        focused = cmd.workspace
     end
-    calls = calls + 1
-    if calls == failAt then return end
-    local from, to = tonumber(cmd.workspace), cmd.id
-    assert(not spaces[to] and spaces[from])
-    spaces[to], spaces[from] = spaces[from], nil
-    spaces[to].id = to
 end
 local function identity(cmd) return cmd end
 hl = {
     get_windows = function() return windows end,
     get_workspace = function(id) return spaces[id] end,
-    dsp = { workspace = {change_id = identity}, window = {tag = identity} },
+    get_workspaces = function()
+        local list = {}
+        for _, ws in pairs(spaces) do table.insert(list, ws) end
+        return list
+    end,
+    dsp = { workspace = {change_id = identity}, window = {tag = identity}, focus = identity },
     dispatch = dispatch
 }
-local function runCompact() ${compact.code} end
-local function original()
-    assert(spaces[11] == first and spaces[13] == third and spaces[15] == fifth)
-    assert(not spaces[12] and not spaces[14])
-end
+local function runIntoGap() ${moveIntoGap.code} end
+local function runMultiGap() ${moveMultiGap.code} end
 
+-- Case 1: Empty 12 does not exist in Hyprland -> 13 moves to 12, 13 vacates.
 reset()
-windows = {{workspace = {name = "special:minimized"}, address = "0xdef", tags = {"omarchy-minimized-from-15"}}}
-runCompact()
-assert(spaces[11] == first and spaces[12] == third and spaces[13] == fifth and not spaces[15])
-assert(third.id == 12 and fifth.id == 13 and windows[1].tags[1] == "omarchy-minimized-from-13")
+runIntoGap()
+assert(spaces[11] == first and spaces[12] == third and not spaces[13] and focused == nil)
 
--- Rollback if a later move fails.
-for i = 1, 2 do
-    reset()
-    failAt = i
-    assert(not pcall(runCompact))
-    original()
-end
-
--- Abort if destination 12 is already in use in Hyprland or by a minimized window.
+-- Case 2: Active empty 12 exists with 0 windows -> 13 moves to 12, empty moves to 13, focus shifts to 12 so 13 vacates.
 reset()
-spaces[12] = blocker
-blocker.id, blocker.monitor = 12, {name = "DP-1"}
-assert(not pcall(runCompact) and calls == 0)
+activeEmpty.id, activeEmpty.monitor, activeEmpty.windows = 12, {name = "DP-1"}, 0
+spaces[12] = activeEmpty
+runIntoGap()
+assert(spaces[11] == first and spaces[12] == third and spaces[13] == activeEmpty and focused == "12")
+
+-- Case 3: Multi-slot gap (12, 13 empty): 14 moves to 12, both 13 and 14 vacate.
+reset()
+spaces = { [11] = first, [14] = fourth }
+fourth.id, fourth.monitor, fourth.windows = 14, {name = "DP-1"}, 1
+runMultiGap()
+assert(spaces[11] == first and spaces[12] == fourth and not spaces[13] and not spaces[14] and focused == nil)
+
+-- Case 4: Abort if planned empty slot 12 unexpectedly gained a window mid-drag.
+reset()
+intruder.id, intruder.monitor, intruder.windows = 12, {name = "DP-1"}, 1
+spaces[12] = intruder
+assert(not pcall(runIntoGap) and calls == 0)
+
+-- Case 5: Abort if planned empty slot 12 has a minimized window.
 reset()
 windows = {{workspace = {name = "special:minimized"}, address = "0xdef", tags = {"omarchy-minimized-from-12"}}}
-assert(not pcall(runCompact) and calls == 0)
-
--- Abort if source changed monitors or disappeared without a minimized window.
-reset()
-third.monitor.name = "eDP-1"
-assert(not pcall(runCompact) and calls == 0)
-reset()
-spaces[13] = nil
-assert(not pcall(runCompact) and calls == 0)
-
--- Succeed when source 13 is represented only by a Tilelane-minimized window.
-windows = {{workspace = {name = "special:tilelane-minimized"}, address = "0xabc"}}
-runCompact()
-assert(spaces[11] == first and not spaces[12] and spaces[13] == fifth and fifth.id == 13)
+assert(not pcall(runIntoGap) and calls == 0)
 `;
-const compactResult = spawnSync('lua', ['-'], { input: compactScript, encoding: 'utf8' });
-assert.equal(compactResult.status, 0, compactResult.stderr || String(compactResult.error));
-console.log('Workspace renumbering and compaction passed for swaps, shifts, gaps, minimized groups and rollback');
+const gapResult = spawnSync('lua', ['-'], { input: gapScript, encoding: 'utf8' });
+assert.equal(gapResult.status, 0, gapResult.stderr || String(gapResult.error));
+console.log('Workspace renumbering passed for swaps, shifts, empty gaps, minimized groups and rollback');

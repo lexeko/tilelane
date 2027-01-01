@@ -243,12 +243,30 @@ TestCase {
         compare(WorkspaceLogic.nextWorkspaceId([1, 2], 1, 0), 3);
         compare(WorkspaceLogic.nextWorkspaceId([1, 3], 3, 0), 4);
         compare(WorkspaceLogic.nextWorkspaceId([1, 2, 3, 4, 5], 5, 0), 6);
-        compare(WorkspaceLogic.nextWorkspaceId([1, 10], 10, 0), 2);
+        compare(WorkspaceLogic.nextWorkspaceId([1, 10], 10, 0), 0);
         compare(WorkspaceLogic.nextWorkspaceId([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 10, 0), 0);
         compare(WorkspaceLogic.nextWorkspaceId([11, 12], 12, 1), 13);
         compare(WorkspaceLogic.nextWorkspaceId([11, 12], 13, 1), 0);
         compare(WorkspaceLogic.nextWorkspaceId([12, 23], 12, 1), 13);
         compare(WorkspaceLogic.nextWorkspaceId([23], 23, 1), 11);
+    }
+
+    function test_leadingGapWorkspaceIdsReturnAllConsecutiveEmptySlots() {
+        // No gaps when workspaces start at 1 and stay contiguous.
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([1, 2, 3], 1, 0), []);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([1, 2, 3], 2, 0), []);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([1, 2, 3], 3, 0), []);
+        // Leading gap when 1 is unoccupied.
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([2, 3, 4], 2, 0), [1]);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([2, 3, 4], 3, 0), []);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([3], 3, 0), [1, 2]);
+        // Consecutive empty slots all appear in numeric order.
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([1, 3], 3, 0), [2]);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([1, 2, 5], 5, 0), [3, 4]);
+        // Per-monitor block isolation ignores guest workspaces.
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([11, 14, 23], 14, 1), [12, 13]);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([12, 13], 12, 1), [11]);
+        compare(WorkspaceLogic.leadingGapWorkspaceIds([11, 23], 23, 1), []);
     }
 
     function test_workspaceSlotStateTracksCreateAndActiveEmptyModes() {
@@ -272,6 +290,20 @@ TestCase {
             mode: "active-empty",
             id: 4
         });
+        // Active empty inside an interior gap is handled inline, not at the trailing edge.
+        compare(WorkspaceLogic.workspaceSlotState([1, 3], 2, 0), {
+            mode: "none",
+            id: 0
+        });
+        compare(WorkspaceLogic.workspaceSlotState([2, 3], 1, 0), {
+            mode: "none",
+            id: 0
+        });
+        // Slot 10 occupied: no trailing slot beyond 10.
+        compare(WorkspaceLogic.workspaceSlotState([1, 10], 10, 0), {
+            mode: "none",
+            id: 0
+        });
         compare(WorkspaceLogic.workspaceSlotState([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 10, 0), {
             mode: "none",
             id: 0
@@ -286,52 +318,33 @@ TestCase {
         });
     }
 
-    function test_compactPlanSkipsActiveEmptySlotAndCompactsGapsOnLeave() {
-        compare(WorkspaceLogic.compactPlan([], 1, 0), null);
-        compare(WorkspaceLogic.compactPlan([1, 2, 3], 2, 0), null);
-        // Active on empty workspace 2: keep 2 reserved until the user leaves.
-        compare(WorkspaceLogic.compactPlan([1, 3], 2, 0), null);
-        // Leaving workspace 2 for 1 or 3 compacts 3 -> 2.
-        compare(WorkspaceLogic.compactPlan([1, 3], 1, 0), {
-            moves: [[3, 2]],
-            targets: {
-                "3": 2
-            },
-            key: "3>2"
+    function test_reorderPathIncludesEmptySlotsAlongDragPath() {
+        compare(WorkspaceLogic.reorderPath(3, 2, 0, [1, 3]), {
+            ids: [3, 2],
+            emptyIds: [2]
         });
-        compare(WorkspaceLogic.compactPlan([1, 3], 3, 0), {
-            moves: [[3, 2]],
-            targets: {
-                "3": 2
-            },
-            key: "3>2"
+        compare(WorkspaceLogic.reorderPath(2, 1, 0, [2]), {
+            ids: [2, 1],
+            emptyIds: [1]
         });
-        // Active on empty workspace 1: keep 1 reserved until the user leaves.
-        compare(WorkspaceLogic.compactPlan([2, 3], 1, 0), null);
-        compare(WorkspaceLogic.compactPlan([2, 3], 2, 0), {
-            moves: [[2, 1], [3, 2]],
-            targets: {
-                "2": 1,
-                "3": 2
-            },
-            key: "2>1,3>2"
+        compare(WorkspaceLogic.reorderPath(4, 2, 0, [1, 4]), {
+            ids: [4, 3, 2],
+            emptyIds: [3, 2]
         });
-        // Active on empty workspace 2 with another inactive gap at 4 compacts 5 -> 4 only.
-        compare(WorkspaceLogic.compactPlan([1, 3, 5], 2, 0), {
-            moves: [[5, 4]],
-            targets: {
-                "5": 4
-            },
-            key: "5>4"
+        compare(WorkspaceLogic.reorderPath(4, 1, 0, [1, 2, 4]), {
+            ids: [4, 3, 2, 1],
+            emptyIds: [3]
         });
-        // Per-monitor block isolation ignores guest workspaces from other blocks.
-        compare(WorkspaceLogic.compactPlan([11, 13, 23], 11, 1), {
-            moves: [[13, 12]],
-            targets: {
-                "13": 12
-            },
-            key: "13>12"
+        compare(WorkspaceLogic.reorderPath(1, 3, 0, [1, 3]), {
+            ids: [1, 2, 3],
+            emptyIds: [2]
         });
-        compare(WorkspaceLogic.compactPlan([23], 23, 1), null);
+        compare(WorkspaceLogic.reorderPath(13, 12, 1, [11, 13]), {
+            ids: [13, 12],
+            emptyIds: [12]
+        });
+        compare(WorkspaceLogic.reorderPath(2, 2, 0, [2]), null);
+        compare(WorkspaceLogic.reorderPath(2, 1, 0, [1, 3]), null);
+        compare(WorkspaceLogic.reorderPath(23, 11, 1, [11, 23]), null);
     }
 }

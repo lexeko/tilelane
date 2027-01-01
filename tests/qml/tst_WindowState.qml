@@ -79,6 +79,42 @@ TestCase {
         compare(WindowState.filterRecords([WindowState.normalizeRecord(hidden), WindowState.normalizeRecord(unmapped)], "", "all", "").length, 0);
     }
 
+    function test_childWindowsAreExcludedUnlessMinimized() {
+        const child = Fixtures.clone(Fixtures.nativeWindow);
+        child.hasParent = true;
+        compare(WindowState.filterRecords([WindowState.normalizeRecord(child)], "DP-1", "all", "").length, 0);
+
+        child.minimized = true;
+        const visible = WindowState.filterRecords([WindowState.normalizeRecord(child)], "DP-1", "all", "");
+        compare(visible.length, 1);
+        verify(visible[0].hasParent);
+    }
+
+    function test_unidentifiedPopupStubsAreExcludedUntilIdentified() {
+        const stub = WindowState.normalizeRecord({
+            address: "0x55d31f3fc750",
+            workspaceId: 1,
+            workspaceName: "1",
+            monitorName: "eDP-1",
+            xwayland: true
+        });
+        verify(!stub.hasIdentity);
+        compare(WindowState.filterRecords([stub], "eDP-1", "all", "").length, 0);
+        // Preserving false across re-normalization keeps the stub hidden.
+        verify(!WindowState.normalizeRecord(stub).hasIdentity);
+
+        const titled = WindowState.normalizeRecord({
+            address: "0x55d31f3fc750",
+            title: "Dialog",
+            workspaceId: 1,
+            workspaceName: "1",
+            monitorName: "eDP-1",
+            xwayland: true
+        });
+        verify(titled.hasIdentity);
+        compare(WindowState.filterRecords([titled], "eDP-1", "all", "").length, 1);
+    }
+
     function test_omarchyMinimizedWindowRemainsAVisibleTask() {
         const collapsed = Fixtures.clone(Fixtures.nativeWindow);
         collapsed.workspaceName = WindowState.omarchyMinimizedWorkspace;

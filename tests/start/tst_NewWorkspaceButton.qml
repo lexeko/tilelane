@@ -14,6 +14,7 @@ TestCase {
 
     property var activations: []
     property var startToggles: []
+    property var groupMoves: []
     property string shownHint: ""
     property var hintTarget: null
 
@@ -184,6 +185,14 @@ TestCase {
             barHeight: fakeBar.barHeight
             uiScale: 1
             screenName: "eDP-1"
+            onGroupMoved: function (source, target) {
+                testCase.groupMoves = testCase.groupMoves.concat([
+                    {
+                        source: source,
+                        target: target
+                    }
+                ]);
+            }
         }
     }
 
@@ -229,6 +238,7 @@ TestCase {
         fakeWorkspaces.revision++;
         activations = [];
         startToggles = [];
+        groupMoves = [];
         shownHint = "";
         hintTarget = null;
         mouseMove(testCase, 620, 10);
@@ -271,18 +281,18 @@ TestCase {
         compare(activations.length, 1);
         compare(activations[0].id, 2);
         compare(activations[0].monitor, "eDP-1");
-        // Now on empty workspace 2, the badge stays visible in active-empty mode.
+        // Now on empty workspace 2, the active-empty badge stays visible in place.
         compare(taskLane.newWorkspaceMode, "active-empty");
         verify(taskLane.newWorkspaceActiveEmpty);
         compare(taskLane.nextWorkspaceId, 2);
         compare(taskLane.nextWorkspaceLabel, "2");
         verify(taskLane.newWorkspaceShown);
-        verify(button.visible);
+        verify(taskLane.newWorkspaceControl.visible);
 
         // Moving the mouse away keeps the active empty workspace badge visible.
         mouseMove(testCase, 620, 10);
         verify(taskLane.newWorkspaceShown);
-        verify(button.visible);
+        verify(taskLane.newWorkspaceControl.visible);
 
         // Opening a popout (e.g. Start menu) keeps the active empty workspace visible.
         fakeBar.activePopout = fakeBar;
@@ -290,9 +300,10 @@ TestCase {
         fakeBar.activePopout = null;
 
         // Clicking the active empty workspace badge toggles the Start menu on this monitor.
-        mouseMove(testCase, buttonPoint.x, buttonPoint.y);
+        const activePoint = centerInCase(taskLane.newWorkspaceControl);
+        mouseMove(testCase, activePoint.x, activePoint.y);
         compare(shownHint, "Open Start on workspace 2");
-        mouseClick(testCase, buttonPoint.x, buttonPoint.y, Qt.LeftButton);
+        mouseClick(testCase, activePoint.x, activePoint.y, Qt.LeftButton);
         compare(startToggles, ["eDP-1"]);
         compare(activations.length, 1);
 
@@ -306,11 +317,12 @@ TestCase {
         compare(taskLane.newWorkspaceMode, "create");
         verify(!taskLane.newWorkspaceActiveEmpty);
         tryVerify(function () {
-            return !taskLane.newWorkspaceShown && !button.visible;
+            return !taskLane.newWorkspaceShown && !taskLane.newWorkspaceControl.visible;
         }, 1000);
     }
 
     function test_openingAppOnActiveEmptyWorkspaceTransitionsToNextCreateSlot() {
+        fakeBar.reducedMotion = false;
         const button = taskLane.newWorkspaceControl;
         const point = taskLane.mapToItem(testCase, taskLane.width - 40, taskLane.height / 2);
         mouseMove(testCase, point.x, point.y);
@@ -325,7 +337,8 @@ TestCase {
         mouseMove(testCase, 620, 10);
         verify(taskLane.newWorkspaceShown);
 
-        // Launching an app on workspace 2 moves 2 into the task list and resets to hover-only 3.
+        // Launching an app on workspace 2 moves 2 into the task list without
+        // flashing the unhovered create button (3) even with animations enabled.
         setTasks([
             {
                 label: "1",
@@ -342,9 +355,9 @@ TestCase {
         compare(taskLane.newWorkspaceMode, "create");
         compare(taskLane.nextWorkspaceId, 3);
         compare(taskLane.nextWorkspaceLabel, "3");
-        tryVerify(function () {
-            return !taskLane.newWorkspaceShown && !button.visible;
-        }, 1000);
+        verify(!taskLane.newWorkspaceShown);
+        compare(taskLane.newWorkspaceControl.opacity, 0);
+        verify(!taskLane.newWorkspaceControl.visible);
     }
 
     function test_multiMonitorUsesMonitorBlockAndLabel() {
@@ -455,16 +468,17 @@ TestCase {
         compare(activations[0].id, 2);
     }
 
-    function test_activeEmptyGapRendersInlineInNumericOrder() {
+    function test_inPlaceGapButtonsActivateAndToggleStart() {
         setTasks([
             {
-                label: "1",
-                workspaceId: 1,
-                title: "Browser"
+                label: "2",
+                workspaceId: 2,
+                title: "Browser",
+                active: true
             },
             {
-                label: "3",
-                workspaceId: 3,
+                label: "5",
+                workspaceId: 5,
                 title: "Code"
             }
         ]);
@@ -474,12 +488,6 @@ TestCase {
         };
         fakeWorkspaces.revision++;
         waitForRendering(taskLane);
-
-        compare(taskLane.newWorkspaceMode, "active-empty");
-        compare(taskLane.nextWorkspaceId, 2);
-        compare(taskLane.inlineEmptyBeforeIndex, 1);
-        verify(!taskLane.newWorkspaceShown);
-        verify(!taskLane.newWorkspaceControl.visible);
 
         function findByName(item, name) {
             if (!item)
@@ -494,10 +502,144 @@ TestCase {
             return null;
         }
 
-        const inlineButton = findByName(taskLane, "inlineEmptyWorkspaceButton");
-        verify(inlineButton !== null);
-        const point = centerInCase(inlineButton);
-        mouseClick(testCase, point.x, point.y, Qt.LeftButton);
+        // Consecutive empty slots all appear in place: 1 (before 2), plus 3 and 4 (between 2 and 5).
+        const gap1 = findByName(taskLane, "gapWorkspaceButton-1");
+        const gap3 = findByName(taskLane, "gapWorkspaceButton-3");
+        const gap4 = findByName(taskLane, "gapWorkspaceButton-4");
+        verify(gap1 !== null);
+        verify(gap3 !== null);
+        verify(gap4 !== null);
+        // Trailing hover slot still targets 6.
+        compare(taskLane.newWorkspaceMode, "create");
+        compare(taskLane.nextWorkspaceId, 6);
+
+        // Clicking gap 4 switches to workspace 4 and activates it in place.
+        const point4 = centerInCase(gap4);
+        mouseMove(testCase, point4.x, point4.y);
+        compare(shownHint, "Open workspace 4");
+        mouseClick(testCase, point4.x, point4.y, Qt.LeftButton);
+        compare(activations.length, 1);
+        compare(activations[0].id, 4);
+        compare(activations[0].monitor, "eDP-1");
+        compare(taskLane.newWorkspaceMode, "none");
+        verify(!taskLane.newWorkspaceShown);
+
+        // Moving away and back shows the Start-menu hint, and clicking toggles Start.
+        mouseMove(testCase, 620, 10);
+        mouseMove(testCase, point4.x, point4.y);
+        compare(shownHint, "Open Start on workspace 4");
+        mouseClick(testCase, point4.x, point4.y, Qt.LeftButton);
         compare(startToggles, ["eDP-1"]);
+    }
+
+    function test_clickingWorkspaceHandleSwitchesWithoutDragging() {
+        setTasks([
+            {
+                label: "1",
+                workspaceId: 1,
+                title: "Browser",
+                active: true
+            },
+            {
+                label: "2",
+                workspaceId: 2,
+                title: "Terminal"
+            }
+        ]);
+
+        function findByName(item, name) {
+            if (!item)
+                return null;
+            if (item.objectName === name && item.visible)
+                return item;
+            for (let index = 0; index < item.children.length; index++) {
+                const found = findByName(item.children[index], name);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
+
+        const handle2 = findByName(taskLane, "workspaceHandle-2");
+        verify(handle2 !== null);
+        const point = centerInCase(handle2);
+        mouseMove(testCase, point.x, point.y);
+        compare(shownHint, "Workspace 2\nDrag to reorder");
+        mouseClick(testCase, point.x, point.y, Qt.LeftButton);
+        compare(activations.length, 1);
+        compare(activations[0].id, 2);
+        compare(activations[0].monitor, "eDP-1");
+    }
+
+    function test_draggingWorkspaceInFrontOfEmptyGapEmitsGapTarget() {
+        setTasks([
+            {
+                label: "2",
+                workspaceId: 2,
+                title: "Browser",
+                active: true
+            },
+            {
+                label: "4",
+                workspaceId: 4,
+                title: "Code"
+            }
+        ]);
+        fakeWorkspaces.activeByMonitor = {
+            "eDP-1": 2,
+            "DP-1": 12
+        };
+        fakeWorkspaces.revision++;
+        waitForRendering(taskLane);
+
+        function findByName(item, name) {
+            if (!item)
+                return null;
+            if (item.objectName === name && item.visible)
+                return item;
+            for (let index = 0; index < item.children.length; index++) {
+                const found = findByName(item.children[index], name);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
+
+        const handle4 = findByName(taskLane, "workspaceHandle-4");
+        const gap3 = findByName(taskLane, "gapWorkspaceButton-3");
+        const gap1 = findByName(taskLane, "gapWorkspaceButton-1");
+        verify(handle4 !== null);
+        verify(gap3 !== null);
+        verify(gap1 !== null);
+
+        // Drag workspace 4 left onto gap 3 (in front of empty slot 3).
+        const start = centerInCase(handle4);
+        const overGap3 = centerInCase(gap3);
+        mousePress(testCase, start.x, start.y, Qt.LeftButton);
+        mouseMove(testCase, overGap3.x, overGap3.y, 20, Qt.LeftButton);
+        verify(taskLane.draggedGroup === 4);
+        verify(taskLane.drop !== null);
+        compare(taskLane.drop.id, 3);
+        mouseRelease(testCase, overGap3.x, overGap3.y, Qt.LeftButton);
+        compare(groupMoves.length, 1);
+        compare(groupMoves[0].source, 4);
+        compare(groupMoves[0].target, 3);
+        compare(activations.length, 0);
+
+        // Drag workspace 2 left onto leading gap 1 (in front of empty slot 1).
+        const handle2 = findByName(taskLane, "workspaceHandle-2");
+        verify(handle2 !== null);
+        const start2 = centerInCase(handle2);
+        const overGap1 = centerInCase(gap1);
+        mousePress(testCase, start2.x, start2.y, Qt.LeftButton);
+        mouseMove(testCase, overGap1.x, overGap1.y, 20, Qt.LeftButton);
+        verify(taskLane.draggedGroup === 2);
+        verify(taskLane.drop !== null);
+        compare(taskLane.drop.id, 1);
+        mouseRelease(testCase, overGap1.x, overGap1.y, Qt.LeftButton);
+        compare(groupMoves.length, 2);
+        compare(groupMoves[1].source, 2);
+        compare(groupMoves[1].target, 1);
+        compare(activations.length, 0);
     }
 }

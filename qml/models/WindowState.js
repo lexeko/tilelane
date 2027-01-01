@@ -84,6 +84,17 @@ function normalizeAddress(value) {
     return address;
 }
 
+function hasIdentity(value) {
+    if (!value)
+        return false;
+    var candidates = [value.waylandAppId, value.appId, value.className, value.initialClass, value.desktopEntryId, value.title];
+    for (var i = 0; i < candidates.length; i++) {
+        if (stringValue(candidates[i], "").trim() !== "")
+            return true;
+    }
+    return false;
+}
+
 function preferredAppId(value) {
     var candidates = [value.waylandAppId, value.appId, value.className, value.initialClass, value.desktopEntryId];
     for (var i = 0; i < candidates.length; i++) {
@@ -117,6 +128,7 @@ function normalizedPrograms(value) {
 function normalizeRecord(value) {
     var address = normalizeAddress(value.address);
     var workspaceName = stringValue(value.workspaceName, "");
+    var identified = typeof value.hasIdentity === "boolean" ? value.hasIdentity : hasIdentity(value);
     var appId = preferredAppId(value);
     var title = stringValue(value.title, "").trim();
     return {
@@ -146,12 +158,14 @@ function normalizeRecord(value) {
         hidden: value.hidden === true,
         xwayland: value.xwayland === true,
         hasWaylandHandle: value.hasWaylandHandle === true,
+        hasParent: value.hasParent === true,
+        hasIdentity: identified,
         orderKey: Math.max(0, Math.round(numberValue(value.orderKey, 0))),
         generation: Math.max(0, Math.round(numberValue(value.generation, 0)))
     };
 }
 
-var roleNames = ["address", "handle", "title", "appId", "className", "initialClass", "pid", "terminalPrograms", "desktopEntry", "desktopEntryId", "workspaceId", "workspaceName", "taskWorkspaceId", "monitorId", "monitorName", "active", "urgent", "minimized", "fullscreen", "maximized", "floating", "omarchyFloatingWorkspace", "mapped", "hidden", "xwayland", "hasWaylandHandle", "orderKey", "generation"];
+var roleNames = ["address", "handle", "title", "appId", "className", "initialClass", "pid", "terminalPrograms", "desktopEntry", "desktopEntryId", "workspaceId", "workspaceName", "taskWorkspaceId", "monitorId", "monitorName", "active", "urgent", "minimized", "fullscreen", "maximized", "floating", "omarchyFloatingWorkspace", "mapped", "hidden", "xwayland", "hasWaylandHandle", "hasParent", "hasIdentity", "orderKey", "generation"];
 
 function copyRecord(value) {
     var copy = {};
@@ -175,6 +189,10 @@ function sameRecord(first, second) {
 
 function visibleOnMonitor(record, monitorName, workspacePolicy, workspaceName) {
     if (!record || record.address === "" || !record.mapped || record.hidden)
+        return false;
+    if (!record.hasIdentity && !record.minimized)
+        return false;
+    if (record.hasParent && !record.minimized)
         return false;
     if (monitorName !== "" && record.monitorName !== monitorName)
         return false;

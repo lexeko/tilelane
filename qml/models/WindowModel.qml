@@ -262,6 +262,7 @@ Item {
                     "hidden": ipc.hidden === true,
                     "xwayland": ipc.xwayland === true,
                     "hasWaylandHandle": wayland !== null,
+                    "hasParent": wayland !== null && wayland.parent !== null,
                     "generation": generation
                 };
             }
@@ -376,6 +377,10 @@ Item {
                 }
 
                 function onFullscreenChanged() {
+                    tracker.sync();
+                }
+
+                function onParentChanged() {
                     tracker.sync();
                 }
 

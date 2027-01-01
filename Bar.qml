@@ -10,7 +10,6 @@ import "qml/BarGeometry.js" as BarGeometry
 import "qml/PanelRouting.js" as PanelRouting
 import "qml/StatusWidgetLogic.js" as StatusWidgetLogic
 import "qml/SuperStartLogic.js" as SuperStartLogic
-import "qml/WorkspaceLogic.js" as WorkspaceLogic
 import "qml/components"
 import "qml/models"
 import qs.Commons as Commons
@@ -67,7 +66,6 @@ Item {
     property var activePopout: null
     property var startMenus: []
     property var startContextMenus: []
-    property var workspaceSwitchers: []
     property var statusViews: []
     property var taskLanes: []
     property var clickTargets: []
@@ -443,32 +441,6 @@ Item {
         return null;
     }
 
-    function registerWorkspaceSwitcher(switcher) {
-        const next = workspaceSwitchers.slice(0);
-        if (next.indexOf(switcher) === -1)
-            next.push(switcher);
-        workspaceSwitchers = next;
-    }
-
-    function unregisterWorkspaceSwitcher(switcher) {
-        const next = workspaceSwitchers.slice(0);
-        const index = next.indexOf(switcher);
-        if (index !== -1)
-            next.splice(index, 1);
-        workspaceSwitchers = next;
-    }
-
-    function workspaceSwitcherFor(screenName) {
-        const expected = String(screenName || "");
-        for (let index = 0; index < workspaceSwitchers.length; index++) {
-            const switcher = workspaceSwitchers[index];
-            const window = switcher ? switcher.QsWindow.window : null;
-            if (switcher && (expected === "" || String(window && window.screen ? window.screen.name || "" : "") === expected))
-                return switcher;
-        }
-        return null;
-    }
-
     function registerStatusView(view) {
         const next = statusViews.slice(0);
         if (next.indexOf(view) === -1)
@@ -505,6 +477,16 @@ Item {
         taskLanes = taskLanes.filter(function (candidate) {
             return candidate !== lane;
         });
+    }
+
+    function taskLaneFor(screenName) {
+        const expected = String(screenName || "");
+        for (let index = 0; index < taskLanes.length; index++) {
+            const lane = taskLanes[index];
+            if (lane && (expected === "" || lane.screenName === expected))
+                return lane;
+        }
+        return null;
     }
 
     function openTaskContextMenu(address, screenName) {
@@ -782,17 +764,23 @@ Item {
         }
 
         function workspaceIndicatorState(screenName: string): string {
-            const switcher = root.workspaceSwitcherFor(screenName);
-            return JSON.stringify(switcher ? {
+            const lane = root.taskLaneFor(screenName);
+            const monitorName = lane ? lane.screenName : String(screenName || "");
+            if (!lane)
+                return JSON.stringify({
+                    "present": false
+                });
+            const activeWorkspaceId = globalWorkspaces.activeIdForMonitor(monitorName);
+            const workspaceIds = globalWorkspaces.idsForMonitor(monitorName);
+            return JSON.stringify({
                 "present": true,
-                "monitorName": switcher.monitorName,
-                "activeWorkspaceId": switcher.activeWorkspaceId,
-                "workspaceIds": switcher.workspaceIds,
-                "workspaceLabels": switcher.workspaceIds.map(id => globalWorkspaces.labelForId(id)),
-                "text": switcher.activeWorkspaceText,
-                "hint": switcher.hintText
-            } : {
-                "present": false
+                "monitorName": monitorName,
+                "activeWorkspaceId": activeWorkspaceId,
+                "workspaceIds": workspaceIds,
+                "workspaceLabels": workspaceIds.map(id => globalWorkspaces.labelForId(id)),
+                "text": globalWorkspaces.labelForId(activeWorkspaceId),
+                "nextWorkspaceId": lane.nextWorkspaceId,
+                "newWorkspaceMode": lane.newWorkspaceMode
             });
         }
 
@@ -801,19 +789,7 @@ Item {
         }
 
         function workspaceSelect(screenName: string, id: string): string {
-            const switcher = root.workspaceSwitcherFor(screenName);
-            if (!switcher || !globalWorkspaces.activate(Number(id), screenName))
-                return "unsupported";
-            switcher.close();
-            return "queued";
-        }
-
-        function workspaceToggle(screenName: string): string {
-            const switcher = root.workspaceSwitcherFor(screenName);
-            if (!switcher)
-                return "not-found";
-            switcher.toggle();
-            return switcher.expanded ? "opened" : "closed";
+            return globalWorkspaces.activate(Number(id), screenName) ? "queued" : "unsupported";
         }
 
         function applicationIndexCount(): string {
@@ -1027,7 +1003,6 @@ Item {
         Component.onCompleted: {
             root.registerStartMenu(startMenu);
             root.registerStartContextMenu(startContextMenu);
-            root.registerWorkspaceSwitcher(workspaceSwitcher);
             root.registerStatusView(rightStatus);
             root.registerTaskLane(taskLane);
             root.registerTooltipHost(barHint);
@@ -1035,7 +1010,6 @@ Item {
         Component.onDestruction: {
             root.unregisterStartMenu(startMenu);
             root.unregisterStartContextMenu(startContextMenu);
-            root.unregisterWorkspaceSwitcher(workspaceSwitcher);
             root.unregisterStatusView(rightStatus);
             root.unregisterTaskLane(taskLane);
             root.unregisterTooltipHost(barHint);
@@ -1061,55 +1035,6 @@ Item {
             applicationCatalog: globalApplications
             applicationRevision: globalApplications.revision
             minimizedOrigins: globalActions.fallbackOrigins
-        }
-
-        property string failedCompactKey: ""
-        readonly property var compactPlan: {
-            if (!globalWindows.initialized || !globalActions.originsLoaded || screenWindows.monitorName === "" || taskLane.draggedGroup > 0)
-                return null;
-            globalWorkspaces.revision;
-            globalWorkspaces.blocks;
-            return WorkspaceLogic.compactPlan(taskLane.occupiedWorkspaceIds, taskLane.activeWorkspaceId, globalWorkspaces.blockForMonitor(screenWindows.monitorName));
-        }
-
-        function scheduleCompact() {
-            if (!compactPlan || compactPlan.key === failedCompactKey) {
-                compactDelay.stop();
-                return;
-            }
-            if (!globalWorkspaces.busy)
-                compactDelay.restart();
-        }
-
-        onCompactPlanChanged: {
-            if (!compactPlan || compactPlan.key !== failedCompactKey)
-                failedCompactKey = "";
-            scheduleCompact();
-        }
-
-        Timer {
-            id: compactDelay
-
-            interval: 180
-            onTriggered: {
-                if (!barWindow.compactPlan || barWindow.compactPlan.key === barWindow.failedCompactKey || globalWorkspaces.busy)
-                    return;
-                globalWorkspaces.compact(taskLane.occupiedWorkspaceIds, taskLane.activeWorkspaceId, screenWindows.monitorName, globalActions.fallbackOrigins);
-            }
-        }
-
-        Connections {
-            target: globalWorkspaces
-
-            function onBusyChanged() {
-                if (!globalWorkspaces.busy)
-                    barWindow.scheduleCompact();
-            }
-
-            function onCompactFailed(monitorName, planKey) {
-                if (monitorName === screenWindows.monitorName)
-                    barWindow.failedCompactKey = planKey;
-            }
         }
 
         MouseArea {
@@ -1159,17 +1084,6 @@ Item {
             onContextMenuRequested: startContextMenu.open = !startContextMenu.open
         }
 
-        WorkspaceSwitcher {
-            id: workspaceSwitcher
-
-            anchors.left: startButton.right
-            anchors.leftMargin: root.sectionGap
-            anchors.verticalCenter: parent.verticalCenter
-            workspaceModel: globalWorkspaces
-            bar: root
-            uiScale: root.barScale
-        }
-
         RightStatus {
             id: rightStatus
 
@@ -1193,14 +1107,14 @@ Item {
 
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.left: workspaceSwitcher.right
+            anchors.left: startButton.right
             anchors.leftMargin: root.sectionGap
             anchors.right: tipButton.visible ? tipButton.left : rightStatus.left
             anchors.rightMargin: root.sectionGap
             sectionGap: root.sectionGap
             model: tasks.model
             onGroupMoved: function (source, target) {
-                globalWorkspaces.reorder(tasks.workspacePath(source, target), screenWindows.monitorName, globalActions.fallbackOrigins);
+                globalWorkspaces.reorderTo(source, target, screenWindows.monitorName, taskLane.occupiedWorkspaceIds, globalActions.fallbackOrigins);
             }
             actions: globalActions
             workspaceModel: globalWorkspaces

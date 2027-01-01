@@ -14,54 +14,38 @@ Item {
     property int revision: 0
     property var blocks: ({})
     readonly property int focusedId: Hyprland.focusedWorkspace ? Number(Hyprland.focusedWorkspace.id || 0) : 0
-    readonly property bool busy: renumber.running
 
     signal renumbered(var targets)
-    signal compactFailed(string monitorName, string planKey)
 
-    function reorder(ids, monitor, origins) {
+    function reorder(ids, monitor, origins, emptyIds) {
         if (renumber.running || !monitor)
-            return false;
-        const move = WorkspaceLogic.reorderCommand(ids, blockForMonitor(monitor), monitor, origins);
+            return;
+        const move = WorkspaceLogic.reorderCommand(ids, blockForMonitor(monitor), monitor, origins, emptyIds);
         if (!move)
-            return false;
+            return;
         renumber.targets = move.targets;
-        renumber.compactMonitor = "";
-        renumber.compactKey = "";
         renumber.command = ["hyprctl", "eval", move.code];
         renumber.running = true;
-        return true;
     }
 
-    function compact(occupiedIds, activeId, monitor, origins) {
+    function reorderTo(source, target, monitor, occupiedIds, origins) {
         if (renumber.running || !monitor)
-            return false;
-        const move = WorkspaceLogic.compactCommand(occupiedIds, activeId, blockForMonitor(monitor), monitor, origins);
-        if (!move)
-            return false;
-        renumber.targets = move.targets;
-        renumber.compactMonitor = String(monitor);
-        renumber.compactKey = move.key;
-        renumber.command = ["hyprctl", "eval", move.code];
-        renumber.running = true;
-        return true;
+            return;
+        const path = WorkspaceLogic.reorderPath(source, target, blockForMonitor(monitor), occupiedIds);
+        if (!path)
+            return;
+        reorder(path.ids, monitor, origins, path.emptyIds);
     }
 
     Process {
         id: renumber
 
         property var targets
-        property string compactMonitor: ""
-        property string compactKey: ""
         onExited: function (exitCode) {
             if (exitCode === 0)
                 root.renumbered(targets);
-            else if (compactKey !== "")
-                root.compactFailed(compactMonitor, compactKey);
             else
                 console.warn("Tilelane could not renumber workspaces");
-            compactMonitor = "";
-            compactKey = "";
             Hyprland.refreshWorkspaces();
             Hyprland.refreshMonitors();
             Hyprland.refreshToplevels();
