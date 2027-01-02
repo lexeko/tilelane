@@ -562,6 +562,7 @@ TestCase {
 
         const handle2 = findByName(taskLane, "workspaceHandle-2");
         verify(handle2 !== null);
+        verify(handle2.activeFocusOnTab);
         const point = centerInCase(handle2);
         mouseMove(testCase, point.x, point.y);
         compare(shownHint, "Workspace 2\nDrag to reorder");
@@ -569,6 +570,14 @@ TestCase {
         compare(activations.length, 1);
         compare(activations[0].id, 2);
         compare(activations[0].monitor, "eDP-1");
+        verify(!handle2.activeFocus);
+
+        // Keyboard focus activates the workspace handle without mouse input.
+        handle2.forceActiveFocus(Qt.TabFocusReason);
+        verify(handle2.activeFocus);
+        keyClick(Qt.Key_Return);
+        compare(activations.length, 2);
+        compare(activations[1].id, 2);
     }
 
     function test_draggingWorkspaceInFrontOfEmptyGapEmitsGapTarget() {

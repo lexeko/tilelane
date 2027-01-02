@@ -16,15 +16,6 @@ TestCase {
         compare(TaskLogic.displayTitle("", ""), "Application");
     }
 
-    function test_visualPriorityIsDeterministic() {
-        compare(TaskLogic.visualState(false, false, false, false, false, false, false), "idle");
-        compare(TaskLogic.visualState(false, false, false, false, false, true, true), "active");
-        compare(TaskLogic.visualState(false, false, false, false, true, true, false), "urgent");
-        compare(TaskLogic.visualState(false, false, true, true, true, true, false), "hovered");
-        compare(TaskLogic.visualState(false, true, true, true, true, true, false), "focused");
-        compare(TaskLogic.visualState(true, true, true, true, true, true, false), "pressed");
-    }
-
     function test_fallbackCommandsValidateAndEscapeInputs() {
         compare(TaskLogic.fallbackCode("activate", "not-an-address", ""), "");
         compare(TaskLogic.fallbackCode("activate", "0x123456789abcdef01", ""), "");

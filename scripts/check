@@ -73,6 +73,8 @@ check_pointer_focus_policy() {
   for file in \
     "$repo_dir/qml/components/StartButton.qml" \
     "$repo_dir/qml/components/TaskButton.qml" \
+    "$repo_dir/qml/components/TaskLane.qml" \
+    "$repo_dir/qml/components/TaskScrollButton.qml" \
     "$repo_dir/qml/components/PinnedLauncher.qml" \
     "$repo_dir/qml/components/TrayArea.qml" \
     "$repo_dir/qml/components/StatusControl.qml"; do
@@ -101,7 +103,7 @@ check_task_menu_policy() {
     return 1
   fi
   for target in "$task_button" "$pinned_launcher"; do
-    if ! rg -q 'function triggerPress\(button\)' "$target" || ! rg -q 'bar\.registerClickTarget\(root\)' "$target"; then
+    if ! rg -q 'function triggerPress\(button\)' "$target" || ! rg -q 'BarMouseArea \{' "$target" || ! rg -q 'forwardPress:' "$target"; then
       printf 'Task menu trigger is missing one-click bar popout handoff: %s\n' "$target" >&2
       return 1
     fi
@@ -260,7 +262,7 @@ check_task_lane_overflow_policy() {
   fi
 }
 
-check_workspace_spacing_policy() {
+check_section_spacing_policy() {
   local bar="$repo_dir/Bar.qml"
   local uses
   uses="$(rg -c 'anchors\.leftMargin: root\.sectionGap' "$bar")"
@@ -418,7 +420,7 @@ run_check "live Omarchy branding refresh policy" check_branding_refresh_policy
 run_check "Files Places policy" check_places_policy
 run_check "independent Start and taskbar pins" check_pin_surface_independence
 run_check "fixed pins and bounded active-task overflow" check_task_lane_overflow_policy
-run_check "section spacing after Start" check_workspace_spacing_policy
+run_check "section spacing after Start" check_section_spacing_policy
 run_check "bounded terminal identity retry" check_terminal_identity_retry_policy
 run_check "floating application launch policy" check_floating_launch_policy
 run_check "actionable bar hint policy" check_bar_hint_policy

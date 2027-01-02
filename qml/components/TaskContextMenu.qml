@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.Commons as Commons
 import qs.Ui as Ui
 
@@ -9,7 +8,6 @@ Ui.KeyboardPanel {
     id: root
 
     property string address: ""
-    property string title: ""
     property string desktopId: ""
     property bool launcherOnly: false
     property bool minimized: false
@@ -182,14 +180,9 @@ Ui.KeyboardPanel {
             pinnedApplications.move(desktopId, -1);
         else if (item.action === "right" && pinnedApplications)
             pinnedApplications.move(desktopId, 1);
-        else if (actions && ["activate", "close", "minimize", "restore", "maximize", "float"].indexOf(item.action) !== -1)
+        else if (actions && ["close", "minimize", "restore", "maximize", "float"].indexOf(item.action) !== -1)
             actions.invoke(item.address, item.action);
         close();
-    }
-
-    Component.onDestruction: {
-        if (bar && bar.activePopout === root)
-            bar.releasePopout(root);
     }
 
     FocusScope {

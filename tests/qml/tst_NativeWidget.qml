@@ -249,7 +249,6 @@ TestCase {
         const button = widget.nativeHintTarget;
         const glyph = widget.children.find(child => child instanceof OpticalStatusGlyph);
         verify(glyph);
-        verify(glyph.opticalSizing);
         compare(glyph.text, button.text);
         compare(glyph.opticalSize, 16);
         fuzzyCompare(Math.max(glyph.paintedWidth, glyph.paintedHeight), 12, 0.01);

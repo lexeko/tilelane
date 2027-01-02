@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.Commons as Commons
 import qs.Ui as Ui
 
@@ -79,11 +78,6 @@ Ui.KeyboardPanel {
             reportIssue();
         else if (currentIndex >= 0 && currentIndex < menuItems.length)
             toggleItem(menuItems[currentIndex]);
-    }
-
-    Component.onDestruction: {
-        if (bar && bar.activePopout === root)
-            bar.releasePopout(root);
     }
 
     FocusScope {

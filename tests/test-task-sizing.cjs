@@ -28,7 +28,6 @@ Item {
     property var applicationCatalog
     property var pinnedApplications
     property string address: ""
-    property string title: ""
     property string desktopId: ""
     property bool open: false
     property bool launcherOnly: false

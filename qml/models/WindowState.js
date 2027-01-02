@@ -133,14 +133,12 @@ function normalizeRecord(value) {
     var title = stringValue(value.title, "").trim();
     return {
         address: address,
-        handle: address,
         title: title !== "" ? title : appId,
         appId: appId,
         className: stringValue(value.className, ""),
         initialClass: stringValue(value.initialClass, ""),
         pid: Math.max(0, Math.round(numberValue(value.pid, 0))),
         terminalPrograms: normalizedPrograms(value.terminalPrograms),
-        desktopEntry: stringValue(value.desktopEntryId, ""),
         desktopEntryId: stringValue(value.desktopEntryId, ""),
         workspaceId: Math.round(numberValue(value.workspaceId, 0)),
         workspaceName: workspaceName,
@@ -165,7 +163,7 @@ function normalizeRecord(value) {
     };
 }
 
-var roleNames = ["address", "handle", "title", "appId", "className", "initialClass", "pid", "terminalPrograms", "desktopEntry", "desktopEntryId", "workspaceId", "workspaceName", "taskWorkspaceId", "monitorId", "monitorName", "active", "urgent", "minimized", "fullscreen", "maximized", "floating", "omarchyFloatingWorkspace", "mapped", "hidden", "xwayland", "hasWaylandHandle", "hasParent", "hasIdentity", "orderKey", "generation"];
+var roleNames = ["address", "title", "appId", "className", "initialClass", "pid", "terminalPrograms", "desktopEntryId", "workspaceId", "workspaceName", "taskWorkspaceId", "monitorId", "monitorName", "active", "urgent", "minimized", "fullscreen", "maximized", "floating", "omarchyFloatingWorkspace", "mapped", "hidden", "xwayland", "hasWaylandHandle", "hasParent", "hasIdentity", "orderKey", "generation"];
 
 function copyRecord(value) {
     var copy = {};
@@ -187,24 +185,20 @@ function sameRecord(first, second) {
     return true;
 }
 
-function visibleOnMonitor(record, monitorName, workspacePolicy, workspaceName) {
+function visibleOnMonitor(record, monitorName) {
     if (!record || record.address === "" || !record.mapped || record.hidden)
         return false;
     if (!record.hasIdentity && !record.minimized)
         return false;
     if (record.hasParent && !record.minimized)
         return false;
-    if (monitorName !== "" && record.monitorName !== monitorName)
-        return false;
-    if (record.minimized)
-        return true;
-    return !(workspacePolicy === "active" && workspaceName !== "" && record.workspaceName !== workspaceName);
+    return monitorName === "" || record.monitorName === monitorName;
 }
 
-function filterRecords(records, monitorName, workspacePolicy, workspaceName) {
+function filterRecords(records, monitorName) {
     var result = [];
     for (var i = 0; i < records.length; i++) {
-        if (visibleOnMonitor(records[i], monitorName, workspacePolicy, workspaceName))
+        if (visibleOnMonitor(records[i], monitorName))
             result.push(copyRecord(records[i]));
     }
     return result;

@@ -341,15 +341,6 @@ Item {
         border.color: Commons.Util.alpha(Commons.Color.bar.text, 0.34)
     }
 
-    Rectangle {
-        visible: laneRow.spacing > 0
-        x: Math.round(pinRow.width + laneRow.spacing / 2)
-        anchors.verticalCenter: parent.verticalCenter
-        width: Commons.Style.spacing.hairline
-        height: root.px(20)
-        color: Commons.Util.alpha(Commons.Color.bar.text, 0.28)
-    }
-
     Row {
         id: laneRow
 
@@ -620,7 +611,10 @@ Item {
                                 width: visible ? root.px(26) : 0
                                 height: parent.height
                                 radius: root.px(4)
-                                color: pointer.containsMouse || pointer.pressed ? Commons.Style.selectedAccentFill : "transparent"
+                                color: pointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || activeFocus ? Commons.Style.selectedAccentFill : "transparent"
+                                border.color: Commons.Color.accent
+                                border.width: activeFocus ? Math.max(1, Math.round(root.px(1))) : 0
+                                activeFocusOnTab: visible
                                 Accessible.role: Accessible.Button
                                 Accessible.name: "Workspace " + taskDelegate.workspaceLabel
                                 Accessible.description: "Switch to workspace or drag to reorder"
@@ -630,7 +624,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: taskDelegate.workspaceLabel
                                     textFormat: Text.PlainText
-                                    color: pointer.containsMouse || pointer.pressed || handle.currentWorkspace ? Commons.Color.accent : Commons.Color.bar.text
+                                    color: pointer.containsMouse || pointer.pressed || handle.activeFocus || handle.currentWorkspace ? Commons.Color.accent : Commons.Color.bar.text
                                     font.family: Commons.Style.font.family
                                     font.pixelSize: Commons.Style.font.body
                                     font.weight: handle.currentWorkspace ? Font.DemiBold : Font.Medium
@@ -643,12 +637,23 @@ Item {
                                     }
                                 }
 
-                                MouseArea {
+                                BarMouseArea {
                                     id: pointer
 
                                     property real pressX
+                                    bar: root.bar
+                                    forwardPress: function (button) {
+                                        if (button !== Qt.LeftButton)
+                                            return false;
+                                        if (root.bar)
+                                            root.bar.hideTooltip(handle);
+                                        return root.activateWorkspace(taskDelegate.taskWorkspaceId);
+                                    }
+
                                     anchors.fill: parent
+                                    enabled: handle.visible
                                     hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
                                     preventStealing: true
                                     cursorShape: pressed && root.draggedGroup > 0 ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                                     onEntered: if (root.bar && handle.hintText !== "")
@@ -679,6 +684,10 @@ Item {
                                     Component.onDestruction: if (pressed)
                                         root.finishDrag(false)
                                 }
+
+                                Keys.onSpacePressed: root.activateWorkspace(taskDelegate.taskWorkspaceId)
+                                Keys.onReturnPressed: root.activateWorkspace(taskDelegate.taskWorkspaceId)
+                                Keys.onEnterPressed: root.activateWorkspace(taskDelegate.taskWorkspaceId)
                             }
 
                             TaskButton {

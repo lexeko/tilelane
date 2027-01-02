@@ -9,7 +9,7 @@ ShellRoot {
         id: workspaces
     }
 
-    // Keep these as bindings, as in the real workspace switcher.
+    // Keep these as bindings, as in the task lane.
     readonly property var laptopIds: {
         workspaces.revision;
         return workspaces.idsForMonitor("eDP-1");

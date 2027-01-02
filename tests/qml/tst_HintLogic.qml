@@ -48,9 +48,4 @@ TestCase {
         compare(HintLogic.tray("Dropbox"), "Dropbox");
         compare(HintLogic.tray("Updates"), "Updates");
     }
-
-    function test_workspaceHintExpandsTheNumberShortcutFamily() {
-        compare(HintLogic.workspace("Super + 1"), "Switch workspace (Super + 1, 2, …)");
-        compare(HintLogic.workspace(""), "Switch workspace");
-    }
 }

@@ -109,11 +109,7 @@ Ui.KeyboardPanel {
         if (open)
             selectFirst();
     }
-    Component.onDestruction: {
-        if (bar)
-            bar.releasePopout(root);
-        resetLevels();
-    }
+    Component.onDestruction: resetLevels()
 
     contentWidth: fittedContentWidth(px(260))
     contentHeight: fittedContentHeight(list.contentHeight + header.height, px(420))

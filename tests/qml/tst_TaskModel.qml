@@ -241,18 +241,13 @@ TestCase {
         compare(removed.count, 0);
     }
 
-    function test_dropUsesWorkspaceNumbersAndWaitsForCompositor() {
+    function test_workspaceRenumberingReordersDelegatesInPlace() {
         windows.append(windowRecord("0xd", 4, 2));
         windows.append(windowRecord("0xe", 5, 4));
         tasks.sourceRevision++;
         const first = buttons.itemAt(0);
         added.clear();
         removed.clear();
-        compare(tasks.workspacePath(2, 1), [2, 1]);
-        compare(tasks.workspacePath(1, 4), [1, 2, 4]);
-        compare(tasks.workspacePath(4, 1), [4, 2, 1]);
-        compare(tasks.workspacePath(2, 2), []);
-        compare(tasks.workspacePath(1, 3), []);
         compare(addresses(), "0xa,0xb,0xc,0xd,0xe");
 
         for (let i = 0; i < 4; i++)

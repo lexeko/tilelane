@@ -21,24 +21,6 @@ function displayTitle(title, appId) {
     return cleanApp !== "" ? cleanApp : "Application";
 }
 
-function visualState(pressed, focused, hovered, launching, urgent, active, minimized) {
-    if (pressed === true)
-        return "pressed";
-    if (focused === true)
-        return "focused";
-    if (hovered === true)
-        return "hovered";
-    if (launching === true)
-        return "launching";
-    if (urgent === true)
-        return "urgent";
-    if (active === true)
-        return "active";
-    if (minimized === true)
-        return "minimized";
-    return "idle";
-}
-
 function validAddress(address) {
     return /^0x[0-9a-f]{1,16}$/i.test(String(address || ""));
 }

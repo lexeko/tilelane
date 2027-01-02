@@ -235,22 +235,6 @@ TestCase {
         verify(!WorkspaceLogic.canActivate(11, 1, []));
     }
 
-    function test_nextWorkspaceIdFollowsHighestOccupiedSlotOnActiveMonitor() {
-        compare(WorkspaceLogic.nextWorkspaceId([], 1, 0), 0);
-        compare(WorkspaceLogic.nextWorkspaceId([1], 0, 0), 0);
-        compare(WorkspaceLogic.nextWorkspaceId([1], 2, 0), 0);
-        compare(WorkspaceLogic.nextWorkspaceId([1], 1, 0), 2);
-        compare(WorkspaceLogic.nextWorkspaceId([1, 2], 1, 0), 3);
-        compare(WorkspaceLogic.nextWorkspaceId([1, 3], 3, 0), 4);
-        compare(WorkspaceLogic.nextWorkspaceId([1, 2, 3, 4, 5], 5, 0), 6);
-        compare(WorkspaceLogic.nextWorkspaceId([1, 10], 10, 0), 0);
-        compare(WorkspaceLogic.nextWorkspaceId([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 10, 0), 0);
-        compare(WorkspaceLogic.nextWorkspaceId([11, 12], 12, 1), 13);
-        compare(WorkspaceLogic.nextWorkspaceId([11, 12], 13, 1), 0);
-        compare(WorkspaceLogic.nextWorkspaceId([12, 23], 12, 1), 13);
-        compare(WorkspaceLogic.nextWorkspaceId([23], 23, 1), 11);
-    }
-
     function test_leadingGapWorkspaceIdsReturnAllConsecutiveEmptySlots() {
         // No gaps when workspaces start at 1 and stay contiguous.
         compare(WorkspaceLogic.leadingGapWorkspaceIds([1, 2, 3], 1, 0), []);

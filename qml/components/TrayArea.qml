@@ -25,7 +25,6 @@ Item {
     property var activeMenu: null
     property bool activeMenuInDrawer: false
     property string draggedAppId: ""
-    property bool draggedAppFromDrawer: false
     property var appDropTarget: null
     property real maximumDrawerExtent: Number.POSITIVE_INFINITY
     property int sourceRevision: 0
@@ -41,7 +40,6 @@ Item {
     readonly property var allItems: buckets.all
     readonly property var pinnedItems: buckets.pinned
     readonly property var drawerItems: buckets.drawer
-    readonly property var activeItems: drawerItems
     readonly property int itemCount: allItems.length
     readonly property int drawerCount: drawerItems.length
     readonly property int pinnedCount: pinnedItems.length
@@ -158,7 +156,6 @@ Item {
         const itemId = draggedAppId;
         const target = appDropTarget;
         draggedAppId = "";
-        draggedAppFromDrawer = false;
         appDropTarget = null;
         if (!commit || !itemId || !target)
             return false;
@@ -429,7 +426,6 @@ Item {
                     if (root.activeMenu)
                         root.activeMenu.close();
                     root.draggedAppId = trayItem.itemId;
-                    root.draggedAppFromDrawer = trayItem.inDrawer;
                 }
                 if (dragging && root.draggedAppId === trayItem.itemId)
                     root.updateAppDrag(trayItem.itemId, trayItem.inDrawer, appDragHandle.mapToItem(root, mouse.x, mouse.y));

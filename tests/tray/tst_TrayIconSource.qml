@@ -313,7 +313,7 @@ TestCase {
         for (const source of [null, undefined, 42,
             {},
             []])
-            compare(TrayIconSource.themeSource(source), "image://icon/application-x-executable");
+            compare(TrayIconSource.resolveIcon(source).source, "image://icon/application-x-executable");
     }
 
     function test_catalogAndDesktopEntryResolution() {

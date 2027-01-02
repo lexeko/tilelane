@@ -33,11 +33,19 @@ For an installation without Git, see [manual installation](docs/recovery.md#manu
 - Click the logo to open Start. Type to filter the app grid. Use the arrow keys
   to select an app, Enter to launch it, or Ctrl+Space to pin or unpin it. Tab moves
   to Places. You can also click the pin in the top-right corner of an app.
-- Drag the number before a group of windows onto another group to reorder
-  the workspaces. Drag 2 before 1 and Super+1 now opens the former workspace 2.
-  Super+2 opens the former workspace 1. Hold near either edge to scroll.
+- Click a workspace number in the taskbar to switch workspaces on that monitor.
+  Empty workspace slots before or between groups appear in place, and hovering
+  the task area reveals the next empty workspace at the end. Click an active
+  empty workspace number to open Start there.
+- Drag the number before a group of windows onto another group or an empty slot
+  to reorder workspaces on that monitor. Drag 2 before 1 and Super+1 now opens
+  the former workspace 2. Super+2 opens the former workspace 1. Hold near
+  either edge to scroll.
 - Start pins and taskbar pins are independent. Drag a taskbar pin or
   right-click it to reorder it.
+- Drag status widgets to reorder them or move them into and out of the tray
+  drawer. Drag tray app icons out of the drawer to pin them, reorder pinned
+  icons, or drag them back into the drawer to unpin them.
 - Right-click Start to toggle opening Start with the Super key or switch the
   taskbar between semi-transparent and opaque.
 - The taskbar is semi-transparent by default. You can also double-click empty
@@ -46,9 +54,9 @@ For an installation without Git, see [manual installation](docs/recovery.md#manu
 - In Start, Ctrl+Enter also launches the selected app as a floating window.
 - Window context menus show the configured Omarchy shortcuts for their actions.
 
-Each monitor has its own workspace switcher, numbered 1–10. For example,
-workspace 11 on the second monitor appears as 1. Selecting it switches that
-monitor, even when another monitor has keyboard focus.
+Each monitor numbers its own workspaces 1–10. For example, workspace 11 on the
+second monitor appears as 1. Clicking a workspace number switches that monitor,
+even when another monitor has keyboard focus.
 
 Places follows your bookmarks in Files. Names, order, and bookmark changes
 update automatically.
@@ -59,8 +67,8 @@ to another edge and turn on auto-hide.
 
 ## Configure
 
-Manage status widgets through Omarchy. Start, the workspace switcher, and the
-task area have fixed positions. The clock stays at the right when enabled.
+Manage status widgets through Omarchy. Start and the task area have fixed
+positions. The clock stays at the right when enabled.
 See [widget configuration](docs/configuration.md) for layout and settings commands.
 
 Pins and preferences are saved in `~/.config/omarchy/shell.json`.

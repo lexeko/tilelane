@@ -297,10 +297,6 @@ function resolveIcon(source, itemId, itemLabel, itemTitle, resolver) {
     };
 }
 
-function themeSource(source, itemId, itemLabel, itemTitle, resolver) {
-    return resolveIcon(source, itemId, itemLabel, itemTitle, resolver).source;
-}
-
 // Compute optical scale and ink center from a 32-bit RGBA pixel buffer so
 // padded app icons (such as 512x512 themed SVGs or 22x22 status icons) match
 // the painted visual extent of OpticalStatusGlyph and BarIconContent.

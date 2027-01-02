@@ -14,8 +14,6 @@ Item {
     property bool lazy: false
     property bool showVisual: false
     property bool alignPanelToHost: false
-    property real minimumVisualWidth: 0
-    property real visualHeight: 0
     property bool loadRequested: !lazy
     property int pendingButton: -1
     property bool pendingOpen: false
@@ -40,8 +38,8 @@ Item {
     readonly property bool opened: available && hostItem.opened === true
     readonly property bool panelCapable: lazy || (available && typeof hostItem.open === "function" && typeof hostItem.close === "function" && hostItem.opened !== undefined)
 
-    implicitWidth: showVisual && available && hostItem.visible !== false ? Math.max(minimumVisualWidth, Number(hostItem.implicitWidth || 0)) : 0
-    implicitHeight: showVisual && available && hostItem.visible !== false ? Math.max(visualHeight, Number(hostItem.implicitHeight || 0)) : 0
+    implicitWidth: showVisual && available && hostItem.visible !== false ? Number(hostItem.implicitWidth || 0) : 0
+    implicitHeight: showVisual && available && hostItem.visible !== false ? Number(hostItem.implicitHeight || 0) : 0
 
     // Register the host even while its native panel is unloaded, so shell
     // shortcuts can find and summon lazy panels before their first click.

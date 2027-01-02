@@ -2,14 +2,25 @@
 
 ## Unreleased
 
+- Replace the separate workspace switcher with inline workspace controls in the
+  taskbar. Click a group's workspace number or an in-place empty slot to switch
+  workspaces, hover the task area to open the next empty workspace, and click
+  an active empty slot to open Start.
+- Drag a workspace number onto another group or an empty slot to reorder
+  workspaces on that monitor. Windows stay together.
+- Drag taskbar pinned apps to reorder them directly on the bar.
+- Drag status widgets to reorder them or move them into and out of the tray
+  drawer, and drag tray app icons to pin, reorder, or unpin them. Click or
+  right-click the tray arrow to pin or hide tray icons.
 - Browse apps in a three-column Start grid. Type to filter apps and clear
-  the search with ×. Places stays visible on the right.
-- Find Omarchy menu, status indicators and System at the bottom of Start.
-- Drag a workspace number in the taskbar to reorder the workspaces on
-  that monitor. Windows stay together.
+  the search with ×. Places stays visible on the right with Folio line icons.
+- Find Omarchy menu, status indicators, and System at the bottom of Start.
 - A short line marks minimized windows. A dot marks windows that need attention.
 - Start shows only the logo in your theme’s accent color.
 - Show a steady highlight while a pinned app opens.
+- Resolve tray app icons through installed desktop entries and icon themes,
+  improve symbolic tinting, and fit padded tray icons to the bar icon size.
+- Filter unidentified XWayland popup stubs from the taskbar.
 
 ## 0.5.3
 

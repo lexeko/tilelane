@@ -24,17 +24,6 @@ TestCase {
         }
     }
 
-    TextMetrics {
-        id: standardMetrics
-        font.family: glyph.fontFamily
-        font.pixelSize: Math.max(1, Math.round(13 * glyph.uiScale))
-        text: glyph.text
-    }
-
-    function init() {
-        glyph.opticalSizing = false;
-    }
-
     function test_renderedSizeAndCenter_data() {
         const symbols = {
             update: "\uf021",
@@ -73,6 +62,7 @@ TestCase {
     function test_renderedSizeAndCenter(data) {
         glyph.text = data.text;
         glyph.uiScale = data.scale;
+        fuzzyCompare(Math.max(glyph.paintedWidth, glyph.paintedHeight), 12 * data.scale, 0.01);
         waitForRendering(canvas);
         const picture = grabImage(canvas);
         let left = picture.width;
@@ -90,30 +80,26 @@ TestCase {
             }
         }
         verify(right >= left && bottom >= top, "Glyph must paint visible pixels");
-        const dpr = picture.width / canvas.width;
-        const paintedWidth = (right - left + 1) / dpr;
-        const paintedHeight = (bottom - top + 1) / dpr;
-        // Rasterized edges can shift by one physical pixel at fractional scale.
-        const rasterTolerance = 2 + 1 / dpr;
-        verify(Math.abs(paintedWidth - standardMetrics.tightBoundingRect.width) <= rasterTolerance, "Glyph width must retain the shared font scale");
-        verify(Math.abs(paintedHeight - standardMetrics.tightBoundingRect.height) <= rasterTolerance, "Glyph height must retain the shared font scale");
-        verify(Math.abs((left + right + 1) / 2 - picture.width / 2) <= 1.5 * dpr, "Horizontal painted center");
-        const expectedCenterY = (glyph.y + glyph.paintedCenterY) * dpr;
-        verify(Math.abs((top + bottom + 1) / 2 - expectedCenterY) <= 1.5 * dpr, "Painted position follows the common font baseline");
+        const pixelsPerUnit = picture.width / canvas.width * data.scale;
+        const paintedWidth = (right - left + 1) / pixelsPerUnit;
+        const paintedHeight = (bottom - top + 1) / pixelsPerUnit;
+        verify(Math.max(paintedWidth, paintedHeight) >= 10, "Glyph must fill most of its optical target: " + Math.max(paintedWidth, paintedHeight));
+        verify(Math.max(paintedWidth, paintedHeight) <= 13.5, "Glyph must fit within its optical target: " + Math.max(paintedWidth, paintedHeight));
+        verify(Math.abs((left + right + 1) / 2 - picture.width / 2) <= 1.5 * pixelsPerUnit, "Horizontal painted center");
+        verify(Math.abs((top + bottom + 1) / 2 - picture.height / 2) <= 1.5 * pixelsPerUnit, "Vertical painted center");
     }
 
-    function test_stateChangesKeepScaleAndBaseline_data() {
+    function test_stateChangesKeepOpticalTargetAndCenter_data() {
         return [1, 1.25, 1.5, 2].map(scale => ({
                     tag: String(scale),
                     scale: scale
                 }));
     }
 
-    function test_stateChangesKeepScaleAndBaseline(data) {
+    function test_stateChangesKeepOpticalTargetAndCenter(data) {
         glyph.uiScale = data.scale;
         glyph.text = "";
         waitForRendering(canvas);
-        const baseline = glyph.baselineY;
         const fontSize = glyph.renderedFontSize;
         const frameWidth = glyph.width;
         // Exercise shrinking as well as growing glyphs, with no remembered state.
@@ -121,9 +107,10 @@ TestCase {
             glyph.text = text;
             waitForRendering(canvas);
             compare(glyph.renderedFontSize, fontSize);
-            fuzzyCompare(glyph.baselineY, baseline, 0.01);
             compare(glyph.width, frameWidth);
+            fuzzyCompare(Math.max(glyph.paintedWidth, glyph.paintedHeight), 12 * data.scale, 0.01);
             fuzzyCompare(glyph.paintedCenterX, frameWidth / 2, 0.01);
+            fuzzyCompare(glyph.paintedCenterY, frameWidth / 2, 0.01);
         });
     }
 
@@ -158,7 +145,6 @@ TestCase {
     }
 
     function test_actualWeatherGlyphsKeepOpticalSize(data) {
-        glyph.opticalSizing = true;
         glyph.uiScale = data.scale;
         glyph.text = data.text;
         fuzzyCompare(Math.max(glyph.paintedWidth, glyph.paintedHeight), 12 * data.scale, 0.01);
@@ -184,9 +170,7 @@ TestCase {
         verify(Math.abs((left + right + 1) / 2 - picture.width / 2) <= 1.5 * pixelsPerUnit);
         verify(Math.abs((top + bottom + 1) / 2 - picture.height / 2) <= 1.5 * pixelsPerUnit);
 
-        // Compare weather with a neighboring fixed-font icon, not only with
-        // its own sizing formula, which could consistently produce oversizing.
-        glyph.opticalSizing = false;
+        // Compare weather with a neighboring status icon at the same target.
         glyph.text = "\uf021";
         waitForRendering(canvas);
         const reference = grabImage(canvas);
@@ -205,6 +189,6 @@ TestCase {
             }
         }
         const referenceExtent = Math.max(right - left + 1, bottom - top + 1) / pixelsPerUnit;
-        verify(Math.abs(Math.max(width, height) - referenceExtent) <= 3.5, "Weather extent " + Math.max(width, height) + " versus neighboring icon " + referenceExtent);
+        verify(Math.abs(Math.max(width, height) - referenceExtent) <= 2.5, "Weather extent " + Math.max(width, height) + " versus neighboring icon " + referenceExtent);
     }
 }

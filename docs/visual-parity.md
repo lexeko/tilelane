@@ -8,22 +8,22 @@ earlier measurements describe the versions shown.
 Dimensions below are base logical pixels unless noted. Tilelane applies
 Omarchy's spacing and font scale. Output scale changes physical rendering.
 
-| Part             | Current design                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| Bar              | Bottom edge, base height 44                                                              |
-| Start            | 20-pixel logo in a 40 by 36 button, click area reaches left and bottom edges             |
-| Workspace button | 32 by 32 control, 20 by 20 numbered icon, taskbar body font for the number               |
-| Pinned apps      | Fixed row outside the task viewport                                                      |
-| Running tasks    | Visible height 36, 4-pixel gaps, one button per window                                   |
-| Section gaps     | 12 pixels between Start, workspace, task lane, and right group                           |
-| Task overflow    | Control height matches the task button, glyph width plus 16 pixels of horizontal padding |
-| Overflow glyphs  | Shared Omarchy chevrons; bar glyphs are larger than the compact Start-menu version       |
-| Task fade        | Up to 24 pixels at each overflowing viewport edge                                        |
-| Tray slots       | 24 by 32, with a bottom-edge click extension                                             |
-| Clock            | Visible height 36, minimum width 76, underline matches the text width                    |
-| Start card       | At most 568 by 522, constrained to the screen                                            |
-| App grid         | Up to 3 columns and 4 visible rows. Default tiles are 117 by 98 with 36-pixel icons      |
-| Places           | 34-pixel rows with a 12-pixel gap before bookmarks                                       |
+| Part              | Current design                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| Bar               | Bottom edge, base height 44                                                               |
+| Start             | 20-pixel logo in a 40 by 36 button, click area reaches left and bottom edges              |
+| Pinned apps       | Fixed row outside the task viewport                                                       |
+| Workspace numbers | 26-pixel inline handles, in-place empty gap slots, and hover/active-empty trailing button |
+| Running tasks     | Visible height 36, 4-pixel gaps, one button per window                                    |
+| Section gaps      | 12 pixels between Start, task lane, and right group                                       |
+| Task overflow     | Control height matches the task button, glyph width plus 16 pixels of horizontal padding  |
+| Overflow glyphs   | Shared Omarchy chevrons; bar glyphs are larger than the compact Start-menu version        |
+| Task fade         | Up to 24 pixels at each overflowing viewport edge                                         |
+| Tray slots        | 24 by 32, with a bottom-edge click extension                                              |
+| Clock             | Visible height 36, minimum width 76, underline matches the text width                     |
+| Start card        | At most 568 by 522, constrained to the screen                                             |
+| App grid          | Up to 3 columns and 4 visible rows. Default tiles are 117 by 98 with 36-pixel icons       |
+| Places            | 34-pixel rows with a 12-pixel gap before bookmarks                                        |
 
 Start shows the logo in the theme accent color. Search stays above the
 app grid and matches its width. Narrow screens show fewer columns. Short
@@ -38,14 +38,16 @@ Tray and status icons share Omarchy's painted icon size (12 logical pixels by
 default), inside its icon canvas (16 by default). Theme sizing and Tilelane's
 UI scale apply across glyphs, native custom artwork, and application tray images.
 
-The tray and workspace fan wait 200 ms before opening on hover.
-Workspace blades use opaque fills. The shared body font sizes task labels,
-the workspace number, and clock text.
+The tray waits 200 ms before opening on hover. The shared body font sizes task
+labels, workspace numbers, and clock text.
 
 The taskbar is semi-transparent by default. Double-clicking unused space
 toggles its opacity. Start stays opaque. Each task group starts with a
-26-pixel drag handle showing the workspace number for that monitor.
-Dragging dims the group and marks the drop position in the theme accent color.
+26-pixel clickable drag handle showing the workspace number for that monitor.
+Empty slots before or between groups appear in place as 26-pixel buttons, and
+hovering the task area reveals the next empty workspace at the end (or keeps an
+active-empty badge visible when that slot is active). Dragging dims the group
+and marks the drop position in the theme accent color.
 
 ## Omarchy styling
 

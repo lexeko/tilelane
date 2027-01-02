@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import "../HintLogic.js" as HintLogic
 import qs.Commons as Commons
 
@@ -101,15 +100,9 @@ Rectangle {
     Accessible.description: entry ? "Pinned application" : "Pinned application is unavailable"
     Accessible.onPressAction: launch()
 
-    Component.onCompleted: {
-        if (bar && typeof bar.registerClickTarget === "function")
-            bar.registerClickTarget(root);
-    }
     Component.onDestruction: {
         if (pointer.dragging)
             root.dragFinished(false);
-        if (bar && typeof bar.unregisterClickTarget === "function")
-            bar.unregisterClickTarget(root);
     }
 
     Image {

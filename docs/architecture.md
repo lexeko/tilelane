@@ -38,8 +38,8 @@ on the newer component. Missing keys use an explicit fallback or the key itself.
 `WindowActions`, `ShortcutCatalog`, and `TilelaneSettings`. Two `PinnedApplications`
 models keep Start and taskbar pins separate.
 
-Each screen has a window filter, task model, Start menu, workspace control,
-status group, and tooltip window. Hosted widgets follow their own loading rules.
+Each screen has a window filter, task model, Start menu, task lane, status
+group, and tooltip window. Hosted widgets follow their own loading rules.
 
 Start briefly acquires exclusive keyboard focus when opening, then uses
 on-demand focus so other monitors can receive pointer events. Transparent
@@ -54,8 +54,9 @@ moving focus between Start's controls does not dismiss it. This behavior does
 not depend on indicator IDs or commands. A background application opening a
 window also dismisses Start.
 
-`WindowFilter.qml` includes all workspaces on the matching monitor.
-A synthetic `FALLBACK` screen can show the global window list.
+`WindowFilter.qml` includes all workspaces on the matching monitor and excludes
+unmapped, hidden, parented child windows, and unidentified popup stubs unless
+minimized. A synthetic `FALLBACK` screen can show the global window list.
 The base bar height is 44 logical pixels. Omarchy's spacing and font scale
 can change it. Output pixel density affects image resolution, not layout twice.
 
@@ -66,9 +67,11 @@ It stores normalized records in one `ListModel`. A generation value rejects
 stale close events. Equal records do not advance the model revision.
 
 Tasks are grouped by workspace number, then by window opening order.
-On drop, Tilelane asks Hyprland to renumber the workspaces in one operation.
-It uses a free number while shifting the intervening groups. A failed move
-reverses the completed steps. The task list follows the compositor's IDs.
+On drop, Tilelane asks Hyprland to renumber the workspaces in one operation,
+rotating across any empty gap slots along the drag path. It uses a free number
+while shifting the intervening slots, vacates an active empty slot rotated past
+the last occupied workspace, and reverses completed steps if any move fails.
+The task list follows the compositor's IDs.
 Minimized tasks keep their workspace group through a saved origin or Omarchy's
 origin tag. Moving a window to another workspace moves its task into that group.
 Window opening order comes from Hyprland's `stableId` creation counter.
@@ -156,36 +159,39 @@ and can restore hidden windows.
 
 ## Workspace switching
 
-Each workspace button displays the active workspace on its own monitor.
-The fan highlight and initial keyboard selection use the same monitor-local
-workspace. Moving focus between monitors does not change either indicator.
-Workspace activity and monitor assignments come from the shared model's
-Hyprland signals; a missing monitor has no active indicator.
-Workspace moves can leave Quickshell's cached active workspace at an
-intermediate focus event. The model coalesces move events for 25 ms, then
-refreshes workspace and monitor state through Quickshell's compositor socket.
-This is event-triggered and adds no polling or helper process.
-With multiple screens connected, the fan hint also shows the configured
-shortcuts for moving the current workspace to another monitor. This extra
-hint disappears when only one screen remains.
+Workspace switching lives directly inside `TaskLane.qml`. Each occupied task
+group starts with a clickable workspace handle labeled 1–10 for its monitor's
+block; dragging the handle reorders workspaces on that monitor. Unoccupied
+slots before or between occupied groups on the same monitor block appear in
+place as compact gap buttons. When the monitor has open tasks and space left in
+its 10-slot block, hovering or focusing the task area reveals a trailing button
+for the next empty slot; when an empty slot past the last occupied workspace is
+active, an active-empty badge stays visible in place. Clicking any inactive
+workspace handle, gap button, or trailing button switches to that workspace;
+clicking an active empty workspace button toggles Start on that monitor.
+
+Workspace activity and monitor assignments come from the shared
+`WorkspaceModel` via Hyprland signals. Workspace moves can leave Quickshell's
+cached active workspace at an intermediate focus event, so the model coalesces
+move events for 25 ms and refreshes workspace and monitor state through
+Quickshell's compositor socket without polling or a helper process.
 
 Workspace actions use `Hyprland.dispatch()` with validated Lua commands.
 The tested Quickshell workspace helper emitted an older command grammar that
 Hyprland rejected. The shared model watches Omarchy's saved connector-to-block
 assignments in `$XDG_STATE_HOME/omarchy/monitor-workspaces` (defaulting to
 `~/.local/state/omarchy/monitor-workspaces`). Each monitor owns ten global IDs:
-1–10, 11–20, and so on. The button and fan label these as 1–10, keeping global
-IDs for model lookup and dispatch. Each fan includes its own first five slots,
-other existing slots in its block, and guest workspaces currently hosted there.
-Saved blocks take precedence over the active workspace, which may be a guest.
-Until the state file is available, the monitor's active workspace supplies the
-block. File changes and compositor events update this state without polling.
+1–10, 11–20, and so on. Task lane handles and gap buttons label these as 1–10,
+keeping global IDs for model lookup and dispatch. Saved blocks take precedence
+over the active workspace, which may be a guest. Until the state file is
+available, the monitor's active workspace supplies the block. File changes and
+compositor events update this state without polling.
 
 For the monitor's own slots, actions call `o.workspaces.focus(slot, monitor)`
 to create or reclaim the workspace on that monitor, including when another
 monitor has focus. Guest workspaces use a direct global-ID focus command.
-Targets must belong to the requesting monitor's current list.
-Live workspace signals confirm the resulting state.
+Targets must belong to the requesting monitor's own block or current workspace
+list. Live workspace signals confirm the resulting state.
 
 ## App identity and launch
 
@@ -366,8 +372,6 @@ changes update the target without a restart.
 
 Panel, battery, weather, and single-glyph native buttons use the same painted
 size. A glyph's shape and aspect ratio remain intact as its state changes.
-The component also retains an explicit fixed-font mode for callers that need
-a stable baseline, but taskbar status icons use painted bounds by default.
 Rendering checks cover state variants, weather, actual native custom artwork,
 and a row at multiple scales.
 
@@ -463,13 +467,16 @@ a quick options menu to toggle `tilelaneSuperStart` (off by default) and
 toggles `tilelaneTranslucent`. An existing saved choice takes precedence. Start
 keeps its opaque menu background.
 
-`TipController.qml` offers a dock move only when the enabled, always-visible
-native dock shares the bottom edge on a floating workspace outside fullscreen.
-`DockTipDetector.qml` checks this condition through the optional workspace-mode
-helper. The tip waits for a stable overlap before appearing.
+`TipController.qml` offers a dock move only when an enabled, always-visible
+native dock shares the bottom edge outside fullscreen—on both tiled and floating
+workspaces in Omarchy 4.6+, or on floating workspaces in Omarchy 4.5.
+`DockTipDetector.qml` checks this condition, using the optional workspace-mode
+helper when dock visibility is floating-only. The tip waits for a stable
+overlap before appearing.
 Left, Top, and Right run `omarchy dock position` followed by
-`omarchy dock autohide on`. Both commands must succeed before the controller
-saves the tip's dismissal. Errors keep the tip available for retry.
+`omarchy dock visibility hidden` (Omarchy 4.6+) or `omarchy dock autohide on`
+(Omarchy 4.5). Both commands must succeed before the controller saves the tip's
+dismissal. Errors keep the tip available for retry.
 "Later" closes the card without dismissing the tip.
 
 | Path                                                 | Use                                                |

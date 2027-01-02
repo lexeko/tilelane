@@ -77,24 +77,6 @@ function canActivate(id, block, monitorIds) {
     return blockOf(target) === block || ids.indexOf(target) !== -1;
 }
 
-function nextWorkspaceId(occupiedIds, activeId, block) {
-    const ids = Array.isArray(occupiedIds) ? occupiedIds : [];
-    if (ids.length === 0)
-        return 0;
-    const current = validId(activeId);
-    if (current === 0 || ids.indexOf(current) === -1)
-        return 0;
-    const safeBlock = Math.max(0, Math.floor(Number(block) || 0));
-    const base = safeBlock * 10;
-    let highest = base;
-    for (let index = 0; index < ids.length; index++) {
-        const id = validId(ids[index]);
-        if (id > 0 && blockOf(id) === safeBlock && id > highest)
-            highest = id;
-    }
-    return highest < base + 10 ? highest + 1 : 0;
-}
-
 function leadingGapWorkspaceIds(occupiedIds, groupWorkspaceId, block) {
     const groupId = validId(groupWorkspaceId);
     const safeBlock = Math.max(0, Math.floor(Number(block) || 0));

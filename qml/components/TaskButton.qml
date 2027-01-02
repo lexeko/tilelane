@@ -20,7 +20,6 @@ Rectangle {
     property bool fullscreen: false
     property bool maximized: false
     property bool floating: false
-    property bool launching: false
     property real uiScale: 1
     property real buttonHeight: 36
     property var actions: null
@@ -29,7 +28,6 @@ Rectangle {
     property var bar: null
     readonly property string displayTitle: TaskLogic.displayTitle(title, appId)
     readonly property string iconSource: applicationCatalog ? applicationCatalog.iconSource(iconName) : Quickshell.iconPath(iconName, true)
-    readonly property string visualState: TaskLogic.visualState(pointer.pressed, activeFocus, pointer.containsMouse || contextMenu.open, launching, urgent, windowActive, minimized)
     readonly property bool tooltipHovered: pointer.containsMouse
     readonly property string hintText: HintLogic.task(displayTitle)
     readonly property real leftPadding: px(7)
@@ -71,7 +69,7 @@ Rectangle {
     implicitWidth: Math.min(px(224), Math.ceil(titleLabel.implicitWidth + leftPadding + iconSize + titleGap + rightPadding))
     implicitHeight: buttonHeight
     radius: px(4)
-    color: launching ? Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : urgent ? Commons.Util.alpha(Commons.Color.urgent, 0.12) : windowActive ? Commons.Style.selectedAccentFill : minimized ? "transparent" : Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent)
+    color: urgent ? Commons.Util.alpha(Commons.Color.urgent, 0.12) : windowActive ? Commons.Style.selectedAccentFill : minimized ? "transparent" : Commons.Style.normalFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent)
     border.color: Commons.Color.accent
     border.width: activeFocus ? Math.max(1, Math.round(px(1))) : 0
     activeFocusOnTab: true
@@ -88,26 +86,10 @@ Rectangle {
     Accessible.description: minimized ? "Minimized window" : windowActive ? "Active window" : "Window"
     Accessible.onPressAction: triggerPrimary()
 
-    Component.onCompleted: {
-        if (bar && typeof bar.registerClickTarget === "function")
-            bar.registerClickTarget(root);
-    }
-    Component.onDestruction: {
-        if (bar && typeof bar.unregisterClickTarget === "function")
-            bar.unregisterClickTarget(root);
-    }
-
     Rectangle {
         anchors.fill: parent
         radius: root.radius
         color: pointer.pressed ? Commons.Style.pressedFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : pointer.containsMouse || contextMenu.open || root.activeFocus ? Commons.Style.hoverFillFor(Commons.Color.bar.text, Commons.Color.accent, Commons.Color.urgent) : "transparent"
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        radius: root.radius
-        color: Commons.Util.alpha(Commons.Color.urgent, 0.12)
-        visible: root.launching
     }
 
     Item {
@@ -210,7 +192,6 @@ Rectangle {
 
         anchorItem: root
         address: root.windowAddress
-        title: root.displayTitle
         minimized: root.minimized
         fullscreen: root.fullscreen
         maximized: root.maximized

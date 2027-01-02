@@ -94,7 +94,6 @@ StatusControl {
         uiScale: root.uiScale
         opticalSize: root.statusIconCanvas
         opticalPaintedSize: root.statusIconSize
-        opticalSizing: root.normalizeGlyph
         text: root.normalizeGlyph ? root.nativeHintTarget.text : ""
         fontFamily: root.normalizeGlyph ? root.nativeHintTarget.fontFamily : "monospace"
         color: root.normalizeGlyph ? (root.nativeHintTarget.active && root.nativeHintTarget.useActiveColor ? root.nativeHintTarget.activeColor : root.nativeHintTarget.foreground) : "transparent"

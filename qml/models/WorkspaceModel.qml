@@ -72,26 +72,6 @@ Item {
         return WorkspaceLogic.label(id);
     }
 
-    function indexForId(id) {
-        for (let index = 0; index < workspaces.count; index++) {
-            if (workspaces.get(index).id === Number(id))
-                return index;
-        }
-        return -1;
-    }
-
-    function recordFor(id) {
-        const index = indexForId(id);
-        return index === -1 ? null : workspaces.get(index);
-    }
-
-    function ids() {
-        const result = [];
-        for (let index = 0; index < workspaces.count; index++)
-            result.push(workspaces.get(index).id);
-        return result;
-    }
-
     function rebuild() {
         const desired = WorkspaceLogic.records(sourceValues(), focusedId, defaultCount);
         let changed = workspaces.count !== desired.length;

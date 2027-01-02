@@ -38,21 +38,6 @@ Item {
         };
     }
 
-    // From the dragged number to its destination, skipping unused slots.
-    function workspacePath(source, target) {
-        const ids = [];
-        for (let index = 0; index < tasks.count; index++) {
-            const task = tasks.get(index);
-            if (task.workspaceLabel)
-                ids.push(task.taskWorkspaceId);
-        }
-        const from = ids.indexOf(source);
-        const to = ids.indexOf(target);
-        if (from < 0 || to < 0 || from === to)
-            return [];
-        return from < to ? ids.slice(from, to + 1) : ids.slice(to, from + 1).reverse();
-    }
-
     function rebuild() {
         const records = [];
         for (let index = 0; index < sourceModel.count; index++)

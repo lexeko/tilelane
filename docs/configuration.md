@@ -22,10 +22,14 @@ The settings are `bar.tilelaneSuperStart` and `bar.tilelaneTranslucent` in
 
 Drag the number before a group of windows to reorder workspaces on that
 monitor. A line shows where the workspace will land. Drag 3 before 1 and
-the old workspaces 1 and 2 become 2 and 3. Empty numbers stay free.
-Drop outside the task area to cancel.
+the old workspaces 1 and 2 become 2 and 3. You can also drop a group onto an
+empty workspace slot to move it there. Drop outside the task area to cancel.
 
-The task area follows Start, the workspace switcher and pinned apps.
+Click a workspace number to switch to that workspace. Empty slots before or
+between groups appear in place, and hovering the task area reveals the next
+empty slot at the end. Click an active empty workspace number to open Start.
+
+The task area follows Start and pinned apps.
 Drag a pinned app to reorder it, or drop it outside the pinned apps to cancel.
 Configured status widgets appear to their right. The clock comes last when
 enabled and stays fixed on the right edge.
@@ -100,8 +104,9 @@ Other changes to Roam's tray artwork are not shown.
 ## Dock overlap
 
 On Omarchy versions with a dock, a Dock tip can appear in the taskbar. It shows
-when an always-visible dock shares the bottom edge with Tilelane on a floating
-workspace, outside fullscreen mode.
+when an always-visible dock shares the bottom edge with Tilelane outside
+fullscreen mode (on both tiled and floating workspaces in Omarchy 4.6+, or on
+floating workspaces in Omarchy 4.5).
 
 Choose Left, Top, or Right to move the dock to that edge and turn on auto-hide.
 A successful choice also dismisses the tip. The dock changes only when you

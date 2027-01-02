@@ -42,7 +42,7 @@ PanelWindow {
     readonly property real placeGroupGap: px(12)
     readonly property real footerHeight: px(36)
     readonly property real rowRadius: Math.min(px(4), Commons.Style.cornerRadius)
-    readonly property real trayIconSize: px(20) * 0.67
+    readonly property real indicatorGlyphSize: px(20) * 0.67
     readonly property int indicatorSlotCount: indicatorHost.count
     readonly property var indicatorSettings: {
         const configured = bar && typeof bar.barWidgetSettings === "function" ? bar.barWidgetSettings("omarchy.indicators") : {
@@ -908,7 +908,7 @@ PanelWindow {
                         registry: root.barWidgetRegistry
                         bar: root.bar
                         settings: root.indicatorSettings
-                        targetGlyphSize: root.trayIconSize
+                        targetGlyphSize: root.indicatorGlyphSize
                     }
 
                     Row {

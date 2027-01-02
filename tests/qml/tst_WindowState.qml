@@ -56,18 +56,17 @@ TestCase {
         verify(!WindowState.retryTerminalProbe(ready, 4, 4));
     }
 
-    function test_monitorAndWorkspaceFiltering() {
+    function test_monitorFilteringKeepsMinimizedAndGlobalFallback() {
         const first = WindowState.normalizeRecord(Fixtures.clone(Fixtures.nativeWindow));
         const second = WindowState.normalizeRecord(Fixtures.clone(Fixtures.xwaylandWindow));
-        let visible = WindowState.filterRecords([first, second], "DP-1", "all", "");
+        let visible = WindowState.filterRecords([first, second], "DP-1");
         compare(visible.length, 1);
         compare(visible[0].address, "0xaaa");
-        visible = WindowState.filterRecords([first, second], "DP-1", "active", "1");
-        compare(visible.length, 0);
+        compare(WindowState.filterRecords([first, second], "").length, 2);
         const minimized = Fixtures.clone(Fixtures.nativeWindow);
         minimized.workspaceName = WindowState.minimizedWorkspace;
         minimized.minimized = true;
-        visible = WindowState.filterRecords([WindowState.normalizeRecord(minimized)], "DP-1", "active", "1");
+        visible = WindowState.filterRecords([WindowState.normalizeRecord(minimized)], "DP-1");
         compare(visible.length, 1);
     }
 
@@ -76,16 +75,16 @@ TestCase {
         hidden.hidden = true;
         const unmapped = Fixtures.clone(Fixtures.xwaylandWindow);
         unmapped.mapped = false;
-        compare(WindowState.filterRecords([WindowState.normalizeRecord(hidden), WindowState.normalizeRecord(unmapped)], "", "all", "").length, 0);
+        compare(WindowState.filterRecords([WindowState.normalizeRecord(hidden), WindowState.normalizeRecord(unmapped)], "").length, 0);
     }
 
     function test_childWindowsAreExcludedUnlessMinimized() {
         const child = Fixtures.clone(Fixtures.nativeWindow);
         child.hasParent = true;
-        compare(WindowState.filterRecords([WindowState.normalizeRecord(child)], "DP-1", "all", "").length, 0);
+        compare(WindowState.filterRecords([WindowState.normalizeRecord(child)], "DP-1").length, 0);
 
         child.minimized = true;
-        const visible = WindowState.filterRecords([WindowState.normalizeRecord(child)], "DP-1", "all", "");
+        const visible = WindowState.filterRecords([WindowState.normalizeRecord(child)], "DP-1");
         compare(visible.length, 1);
         verify(visible[0].hasParent);
     }
@@ -99,7 +98,7 @@ TestCase {
             xwayland: true
         });
         verify(!stub.hasIdentity);
-        compare(WindowState.filterRecords([stub], "eDP-1", "all", "").length, 0);
+        compare(WindowState.filterRecords([stub], "eDP-1").length, 0);
         // Preserving false across re-normalization keeps the stub hidden.
         verify(!WindowState.normalizeRecord(stub).hasIdentity);
 
@@ -112,7 +111,7 @@ TestCase {
             xwayland: true
         });
         verify(titled.hasIdentity);
-        compare(WindowState.filterRecords([titled], "eDP-1", "all", "").length, 1);
+        compare(WindowState.filterRecords([titled], "eDP-1").length, 1);
     }
 
     function test_omarchyMinimizedWindowRemainsAVisibleTask() {
@@ -122,7 +121,7 @@ TestCase {
         collapsed.minimized = false;
         const record = WindowState.normalizeRecord(collapsed);
         verify(record.minimized);
-        compare(WindowState.filterRecords([record], "DP-1", "active", "1").length, 1);
+        compare(WindowState.filterRecords([record], "DP-1").length, 1);
     }
 
     function test_taskWorkspaceKeepsMinimizedWindowInItsSourceGroup() {

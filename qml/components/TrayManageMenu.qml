@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import "../BarGeometry.js" as BarGeometry
 import "../StatusLogic.js" as StatusLogic
 import qs.Commons as Commons
 import qs.Ui as Ui

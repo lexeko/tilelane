@@ -13,7 +13,6 @@ import "qml/SuperStartLogic.js" as SuperStartLogic
 import "qml/components"
 import "qml/models"
 import qs.Commons as Commons
-import qs.Ui as Ui
 
 Item {
     id: root
@@ -72,8 +71,6 @@ Item {
     property var hostedWidgets: []
     property var widgetHosts: []
     property var tooltipHosts: []
-    property bool centerSectionRevealHeld: false
-    property bool centerHoverRevealSuppressed: false
     property alias windowModel: globalWindows
     property alias workspaceModel: globalWorkspaces
     property alias applicationCatalog: globalApplications
@@ -208,10 +205,6 @@ Item {
     function motionDuration(duration) {
         const nativeDuration = typeof Commons.Style.duration === "function" ? Commons.Style.duration(duration) : duration;
         return BarGeometry.motionDuration(nativeDuration, reducedMotion);
-    }
-
-    function setCenterHoverRevealSuppressed(value) {
-        centerHoverRevealSuppressed = !!value;
     }
 
     function registerClickTarget(target) {
@@ -1024,7 +1017,6 @@ Item {
             // temporarily unavailable. Hyprland has no matching monitor name
             // for it, so let the single fallback view show the global model.
             monitorName: barWindow.screen && barWindow.screen.name !== "FALLBACK" ? String(barWindow.screen.name || "") : ""
-            workspacePolicy: "all"
         }
 
         TaskModel {

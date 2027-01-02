@@ -8,8 +8,6 @@ Item {
     property int sourceRevision: 0
     property int revision: 0
     property string monitorName: ""
-    property string workspacePolicy: "all"
-    property string workspaceName: ""
     property alias model: filtered
 
     function sourceRecords() {
@@ -31,7 +29,7 @@ Item {
     }
 
     function sync() {
-        const desired = WindowState.filterRecords(sourceRecords(), monitorName, workspacePolicy, workspaceName);
+        const desired = WindowState.filterRecords(sourceRecords(), monitorName);
         for (let targetIndex = 0; targetIndex < desired.length; targetIndex++) {
             const address = desired[targetIndex].address;
             const currentIndex = indexForAddress(address, targetIndex);
@@ -53,8 +51,6 @@ Item {
     visible: false
     onSourceRevisionChanged: sync()
     onMonitorNameChanged: sync()
-    onWorkspacePolicyChanged: sync()
-    onWorkspaceNameChanged: sync()
     Component.onCompleted: sync()
 
     ListModel {

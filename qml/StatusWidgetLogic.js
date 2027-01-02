@@ -1,6 +1,5 @@
 .pragma library
 
-var layoutSections = ["left", "centerBegin", "center", "centerEnd", "right"];
 var allLayoutSections = ["left", "centerBegin", "center", "centerEnd", "right", "tray"];
 var informationSections = ["centerBegin", "center", "centerEnd"];
 
@@ -87,14 +86,6 @@ function partitionRecords(config, registry) {
         bar: orderedBar,
         tray: tray
     };
-}
-
-function records(config, registry) {
-    return partitionRecords(config, registry).bar;
-}
-
-function trayRecords(config, registry) {
-    return partitionRecords(config, registry).tray;
 }
 
 function hasConfiguredWidget(config, registry, id) {
